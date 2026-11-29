@@ -27,7 +27,9 @@ dependencies {
   one inside a map or list property, is a number of seconds. Filters and charts on the old text do
   not match the new events.
 - A self-hosted server and events worker must be at v0.0.65 or later first: an older server drops
-  the events that carry a duration, and an older events worker loses their whole batch.
+  the events that carry a duration (before v0.0.55, their whole batch), and an older events worker
+  sends every batch holding one to its dead-letter queue, healthy events included, after the server
+  has reported them accepted, so the SDK logs nothing.
 - An id starting with `crawler-` is refused like one starting with `cookieless-`, and a stored one
   is discarded, so that user is anonymous until the next `identify`.
 - Going back to 0.2.1 drops the queued events that carry a duration.
