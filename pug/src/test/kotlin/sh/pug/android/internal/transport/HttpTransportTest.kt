@@ -1,5 +1,7 @@
 package sh.pug.android.internal.transport
 
+import com.google.protobuf.ByteString
+import com.google.protobuf.UnknownFieldSet
 import java.io.IOException
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
@@ -95,6 +97,20 @@ class HttpTransportTest {
         val response = assertNotNull(transport().sendBatch(listOf(event("first"))))
 
         assertEquals(invalid, response.invalidEvents)
+    }
+
+    @Test
+    fun `an acknowledgement of 2 MiB is read whole`() = runBlocking {
+        server.enqueue(protobuf(acknowledgementOfSize(2 * 1024 * 1024)))
+
+        assertEquals(BatchCreateResponse(1, emptyMap(), emptyList()), transport().sendBatch(listOf(event("first"))))
+    }
+
+    @Test
+    fun `a longer acknowledgement is cut off and is still a success`() = runBlocking {
+        server.enqueue(protobuf(acknowledgementOfSize(2 * 1024 * 1024 + 1)))
+
+        assertNull(transport().sendBatch(listOf(event("first"))))
     }
 
     @Test
@@ -208,6 +224,16 @@ class HttpTransportTest {
 
         assertEquals(RpcCode.UNAUTHENTICATED, error.code)
         assertTrue(error.isPermanent)
+    }
+
+    @Test
+    fun `an error body is read only up to 64 KiB`() = runBlocking {
+        server.enqueue(connectError(503, "resource_exhausted", "x".repeat(64 * 1024)))
+
+        val error = sendFailure()
+
+        assertEquals(RpcCode.UNAVAILABLE, error.code)
+        assertEquals("HTTP 503", error.message)
     }
 
     @Test
@@ -400,6 +426,26 @@ class HttpTransportTest {
         .setHeader("Content-Type", "application/proto")
         .body(Buffer().write(body))
         .build()
+
+    // Accepts one event, padded with an unknown field to [size] bytes.
+    private fun acknowledgementOfSize(size: Int): ByteArray {
+        val answer = ReferenceMessages.batchResponse(accepted = 1, dropped = 0, droppedByReason = emptyMap())
+        // The padding field's tag takes two bytes and its length three.
+        val padding = ByteString.copyFrom(ByteArray(size - answer.serializedSize - 5))
+        val unknown =
+            UnknownFieldSet
+                .newBuilder()
+                .addField(100, UnknownFieldSet.Field.newBuilder().addLengthDelimited(padding).build())
+                .build()
+        val bytes =
+            answer
+                .toBuilder()
+                .setUnknownFields(unknown)
+                .build()
+                .toByteArray()
+        assertEquals(size, bytes.size)
+        return bytes
+    }
 
     private fun connectError(status: Int, code: String, message: String): MockResponse = MockResponse
         .Builder()
