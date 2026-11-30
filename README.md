@@ -267,7 +267,7 @@ Every event carries these alongside its own properties:
 | `$projectId`, `$sdkVersion` | The project id passed to `Pug.init`, and this SDK's version. |
 | `$platform` | `android` |
 | `$os`, `$osVersion` | `Android`, and the release, such as `15`. |
-| `$device`, `$deviceModel` | `Build.MODEL`, such as `Pixel 9`. |
+| `$device`, `$deviceModel` | `Build.MODEL`, such as `Pixel 9`. When Google Play's device list has a single name for the code, the server stores that name as `$device`, such as `Galaxy S23 Ultra` for `SM-S918B`; `$deviceModel` keeps `Build.MODEL`. |
 | `$deviceManufacturer` | `Build.MANUFACTURER`, such as `Google`. |
 | `$deviceType` | `tv` on Android TV, else `mobile`. |
 | `$mobile` | `true` unless a TV or a tablet (smallest width of 600 dp or more). |
@@ -277,8 +277,8 @@ Every event carries these alongside its own properties:
 | `$networkType` | `wifi`, `mobile`, `ethernet`, `vpn`, `bluetooth`, `other`, `none` or `unknown`. Only when your app holds `ACCESS_NETWORK_STATE`, which the SDK does not declare. |
 | `$url`, `$referrer` | The current and previous screen. |
 
-The device name is never collected. Screen, locale, time zone and network are read for each event;
-the rest once per launch.
+The name the user gave the device is never collected. Screen, locale, time zone and network are
+read for each event; the rest once per launch.
 
 ## Delivery and storage
 
