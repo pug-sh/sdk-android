@@ -75,7 +75,7 @@ internal class HttpTransport(
         if (response.status !in 200..299) throw errorFrom(response)
         // A 2xx that is not protobuf comes from something between us and the server (a captive
         // portal, a proxy), which goes away when the network changes: retry rather than drop.
-        if (response.contentType.isNotEmpty() && !response.contentType.contains("proto", ignoreCase = true)) {
+        if (!isProtobuf(response.contentType)) {
             throw TransportException(
                 RpcCode.UNAVAILABLE,
                 "expected a protobuf response but got content-type \"${response.contentType}\"",
@@ -139,8 +139,10 @@ internal class HttpTransport(
         connection.outputStream.use { it.write(body) }
         val status = connection.responseCode
         val contentType = connection.contentType.orEmpty()
-        val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-        val bytes = stream?.use { it.readUpTo(MAX_RESPONSE_BYTES, deadlineNanos) } ?: ByteArray(0)
+        val success = status in 200..299
+        val stream = if (success) connection.inputStream else connection.errorStream
+        val limit = if (success && isProtobuf(contentType)) MAX_RESPONSE_BYTES else MAX_ERROR_BYTES
+        val bytes = stream?.use { it.readUpTo(limit, deadlineNanos) } ?: ByteArray(0)
         RawResponse(status, contentType, bytes)
     } catch (e: Exception) {
         connection.disconnect()
@@ -179,13 +181,23 @@ internal class HttpTransport(
         }
     }
 
+    private fun isProtobuf(contentType: String): Boolean =
+        contentType.isEmpty() || contentType.contains("proto", ignoreCase = true)
+
     private class RawResponse(val status: Int, val contentType: String, val body: ByteArray)
 
     private companion object {
         const val BATCH_CREATE_PATH = "/sdk.events.v1.EventsService/BatchCreate"
         const val IDENTIFY_PATH = "/sdk.profiles.v1.ProfilesSDKService/Identify"
         const val USER_AGENT = "pug-android/$SDK_VERSION"
-        const val MAX_RESPONSE_BYTES = 64 * 1024
+
+        // A BatchCreate answer lists each event the server dropped as invalid with up to 11 violations,
+        // which may quote a property key: about a megabyte for a full batch with short keys. A longer
+        // answer is cut off, and its batch still counts as delivered.
+        const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+
+        // Any other body is at best a Connect error's JSON, and a portal's page comes back on every retry.
+        const val MAX_ERROR_BYTES = 64 * 1024
     }
 }
 

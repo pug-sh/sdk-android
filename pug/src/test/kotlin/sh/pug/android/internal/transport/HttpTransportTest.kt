@@ -1,5 +1,7 @@
 package sh.pug.android.internal.transport
 
+import com.google.protobuf.ByteString
+import com.google.protobuf.UnknownFieldSet
 import java.io.IOException
 import java.net.ServerSocket
 import java.util.concurrent.CopyOnWriteArrayList
@@ -33,6 +35,7 @@ import sh.pug.android.SDK_VERSION
 import sh.pug.android.internal.wire.BatchCreateResponse
 import sh.pug.android.internal.wire.Event
 import sh.pug.android.internal.wire.IdentifyRequest
+import sh.pug.android.internal.wire.InvalidEvent
 import sh.pug.android.internal.wire.JsonValue
 import sh.pug.android.internal.wire.PropertyValue
 import sh.pug.android.internal.wire.ReferenceMessages
@@ -66,7 +69,7 @@ class HttpTransportTest {
 
         val response = transport().sendBatch(events)
 
-        assertEquals(BatchCreateResponse(1, mapOf("salt_unavailable" to 1L)), response)
+        assertEquals(BatchCreateResponse(1, mapOf("salt_unavailable" to 1L), emptyList()), response)
         val request = assertNotNull(server.takeRequest(1, TimeUnit.SECONDS))
         assertEquals("POST", request.method)
         assertEquals("/sdk.events.v1.EventsService/BatchCreate", request.url.encodedPath)
@@ -75,6 +78,39 @@ class HttpTransportTest {
         assertEquals("pub_test", request.headers["X-Api-Key"])
         assertEquals("pug-android/$SDK_VERSION", request.headers["User-Agent"])
         assertContentEquals(Wire.encodeBatchCreateRequest(events), assertNotNull(request.body).toByteArray())
+    }
+
+    @Test
+    fun `an acknowledgement naming a full batch of invalid events is read whole`() = runBlocking {
+        val violation = "event.kind: does not match regex pattern `^[a-zA-Z0-9_.-]+${'$'}`"
+        val invalid = List(1_000) { InvalidEvent(it.toLong(), List(2) { violation }) }
+        val answer =
+            ReferenceMessages.batchResponse(
+                accepted = 0,
+                dropped = 1_000,
+                droppedByReason = mapOf("invalid_event" to 1_000),
+                invalidEvents = invalid,
+            )
+        assertTrue(answer.serializedSize > 64 * 1024)
+        server.enqueue(protobuf(answer))
+
+        val response = assertNotNull(transport().sendBatch(listOf(event("first"))))
+
+        assertEquals(invalid, response.invalidEvents)
+    }
+
+    @Test
+    fun `an acknowledgement of 2 MiB is read whole`() = runBlocking {
+        server.enqueue(protobuf(acknowledgementOfSize(2 * 1024 * 1024)))
+
+        assertEquals(BatchCreateResponse(1, emptyMap(), emptyList()), transport().sendBatch(listOf(event("first"))))
+    }
+
+    @Test
+    fun `a longer acknowledgement is cut off and is still a success`() = runBlocking {
+        server.enqueue(protobuf(acknowledgementOfSize(2 * 1024 * 1024 + 1)))
+
+        assertNull(transport().sendBatch(listOf(event("first"))))
     }
 
     @Test
@@ -191,6 +227,16 @@ class HttpTransportTest {
     }
 
     @Test
+    fun `an error body is read only up to 64 KiB`() = runBlocking {
+        server.enqueue(connectError(503, "resource_exhausted", "x".repeat(64 * 1024)))
+
+        val error = sendFailure()
+
+        assertEquals(RpcCode.UNAVAILABLE, error.code)
+        assertEquals("HTTP 503", error.message)
+    }
+
+    @Test
     fun `a non-protobuf 2xx is retried rather than dropped`() = runBlocking {
         server.enqueue(
             MockResponse
@@ -211,7 +257,7 @@ class HttpTransportTest {
     fun `a 2xx without a content type is accepted`() = runBlocking {
         server.enqueue(MockResponse.Builder().code(200).build())
 
-        assertEquals(BatchCreateResponse(0, emptyMap()), transport().sendBatch(listOf(event("first"))))
+        assertEquals(BatchCreateResponse(0, emptyMap(), emptyList()), transport().sendBatch(listOf(event("first"))))
     }
 
     @Test
@@ -380,6 +426,26 @@ class HttpTransportTest {
         .setHeader("Content-Type", "application/proto")
         .body(Buffer().write(body))
         .build()
+
+    // Accepts one event, padded with an unknown field to [size] bytes.
+    private fun acknowledgementOfSize(size: Int): ByteArray {
+        val answer = ReferenceMessages.batchResponse(accepted = 1, dropped = 0, droppedByReason = emptyMap())
+        // The padding field's tag takes two bytes and its length three.
+        val padding = ByteString.copyFrom(ByteArray(size - answer.serializedSize - 5))
+        val unknown =
+            UnknownFieldSet
+                .newBuilder()
+                .addField(100, UnknownFieldSet.Field.newBuilder().addLengthDelimited(padding).build())
+                .build()
+        val bytes =
+            answer
+                .toBuilder()
+                .setUnknownFields(unknown)
+                .build()
+                .toByteArray()
+        assertEquals(size, bytes.size)
+        return bytes
+    }
 
     private fun connectError(status: Int, code: String, message: String): MockResponse = MockResponse
         .Builder()
