@@ -16,7 +16,7 @@ The SDK is on Maven Central:
 ```kotlin
 // build.gradle.kts
 dependencies {
-    implementation("sh.pug:android:0.2.1")
+    implementation("sh.pug:android:0.3.0")
 }
 ```
 
