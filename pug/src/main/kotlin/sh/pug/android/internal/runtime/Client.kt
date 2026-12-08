@@ -38,11 +38,13 @@ import sh.pug.android.internal.logging.SafeLogger
 import sh.pug.android.internal.platform.AutoProperties
 import sh.pug.android.internal.platform.LifecycleObserver
 import sh.pug.android.internal.platform.Platform
-import sh.pug.android.internal.protocol.Gate
+import sh.pug.android.internal.protocol.Hello
+import sh.pug.android.internal.protocol.PROFILES
 import sh.pug.android.internal.queue.EventQueue
 import sh.pug.android.internal.storage.FileStorage
 import sh.pug.android.internal.storage.SafeStorage
 import sh.pug.android.internal.storage.StorageKeys
+import sh.pug.android.internal.transport.RpcCode
 import sh.pug.android.internal.transport.Transport
 import sh.pug.android.internal.transport.TransportException
 import sh.pug.android.internal.truncateUtf8
@@ -105,12 +107,16 @@ internal class Client(
     private lateinit var consent: TrackingConsentController
     private lateinit var identity: Identity
     private lateinit var dispatcher: EventDispatcher
+    private lateinit var hello: Hello
     private lateinit var installs: InstallTracker
     private lateinit var deviceProperties: AutoProperties
     private var fileStorage: FileStorage? = null
     private var disposed = false
     private var identifyCalls = 0
     private var linkedIdentifyCall = 0
+
+    // The latest identify() while the server can't take it yet, sent once it can (spec 9.3).
+    private var keptIdentify: PendingIdentify? = null
 
     // The app as the worker sees it: whether it is on screen, and whether this visit's app_open was
     // captured, which app_close must follow (Flutter's captured-or-not contract).
@@ -238,6 +244,7 @@ internal class Client(
     fun reset() {
         val now = clock.nowMillis()
         submit("reset") {
+            dropKeptIdentify("reset() ran")
             if (consent.isGranted) {
                 identity.reset(now)
                 // Queued events keep the outgoing user's distinct id; send them rather than hold them.
@@ -314,7 +321,10 @@ internal class Client(
                 if (value == TrackingConsent.DENIED) {
                     // The identity that saw this visit's app_open is gone; the next visit opens afresh.
                     opened = false
+                    hello.pause()
+                    dropKeptIdentify("tracking consent was denied")
                 } else if (!wasGranted) {
+                    if (!options.dryRun) hello.start()
                     // What a launch would have tracked, had consent allowed it then.
                     installs.emit { kind, properties -> captureInstallEvent(kind, properties, now) }
                     if (visible) {
@@ -451,6 +461,8 @@ internal class Client(
         installs = InstallTracker(storage, keys, logger)
         if (options.autoInstallEvents) installs.check(deviceProperties.appVersion, ::readInstallSource)
         identity = Identity(storage, keys, logger, ids, options.sessionIdleTimeoutMs, options.sessionMaxDurationMs)
+        hello = Hello(transport, logger, scope, clock, random, options.batchMaxQueueSize)
+        hello.onChange(::helloChanged)
         val queue = EventQueue(storage, keys.queue, logger, options.batchMaxQueueSize)
         dispatcher =
             EventDispatcher(
@@ -461,12 +473,14 @@ internal class Client(
                 options.batchMaxSize,
                 options.batchMaxWaitMs,
                 random,
-                OpenGate,
+                hello,
             )
         consent.enforceAtInit()
         // Dated at init: the launch's app_open was dated on the main thread, and may precede this.
         installs.emit { kind, properties -> captureInstallEvent(kind, properties, startTime) }
         dispatcher.start()
+        // Asked once state is restored; no call waits for the answer, and what may not run yet waits.
+        if (consent.isGranted && !options.dryRun) hello.start()
         if (options.dryRun) logger.warn("dryRun is on: events and identify() are logged, never sent")
         logger.debug("Pug started for project \"$projectId\"")
     }
@@ -512,6 +526,8 @@ internal class Client(
 
     private suspend fun tearDown() {
         try {
+            // Nothing new is asked; an ask in flight still lands, for a drain's re-ask waiting on it.
+            hello.pause()
             dispatcher.close()
             val settled =
                 withTimeoutOrNull(TEARDOWN_TIMEOUT_MS) {
@@ -523,7 +539,9 @@ internal class Client(
             }
         } finally {
             disposed = true
+            hello.destroy()
             dispatcher.dispose()
+            dropKeptIdentify("Pug was destroyed")
             fileStorage?.sync()
             val undelivered = dispatcher.undelivered
             if (undelivered > 0) logger.debug("Keeping ${eventCount(undelivered)} for the next Pug.init()")
@@ -569,6 +587,7 @@ internal class Client(
 
     private fun enterForeground(now: Long) {
         visible = true
+        hello.foreground()
         open(now)
     }
 
@@ -630,14 +649,22 @@ internal class Client(
         val anonymousId = identity.anonymousId
         // Only the first identify links the anonymous history to the user.
         val request = IdentifyRequest(externalId, traits, anonymousId.takeIf { identity.externalId == null })
-        val call = ++identifyCalls
+        val identify = PendingIdentify(request, anonymousId, ++identifyCalls)
+        // The latest call stands: it replaces a kept one, and is kept itself while identify holds.
+        keptIdentify = null
+        if (hello.allows(PROFILES)) launchIdentify(identify) else keptIdentify = identify
+    }
+
+    private fun launchIdentify(identify: PendingIdentify) {
         networkScope.launch {
             try {
-                transport.identify(request)
+                transport.identify(identify.request)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TransportException) {
-                logger.error("identify() failed (${e.detail})", e)
+                if (e.code != RpcCode.UNIMPLEMENTED || !keptAfterUnimplemented(identify)) {
+                    logger.error("identify() failed (${e.detail})", e)
+                }
                 return@launch
             } catch (t: Throwable) {
                 logger.error("identify() failed unexpectedly", t)
@@ -647,19 +674,55 @@ internal class Client(
             when {
                 // A reset() or an opt-out during the request: linking now would bring back the
                 // identity the host just cleared.
-                !identity.isCurrentAnonymousId(anonymousId) ->
+                !identity.isCurrentAnonymousId(identify.anonymousId) ->
                     logger.debug("identify() finished after the identity was reset; it was not applied")
 
-                call < linkedIdentifyCall ->
+                identify.call < linkedIdentifyCall ->
                     logger.debug("identify() finished after a later identify(); the later one stands")
 
                 else -> {
-                    identity.link(externalId)
-                    linkedIdentifyCall = call
+                    identity.link(identify.request.externalId)
+                    linkedIdentifyCall = identify.call
                     logger.debug("identify() succeeded")
                 }
             }
         }
+    }
+
+    // Answered unimplemented, the server may have changed under the app: Hello is asked again before
+    // anything is dropped (spec 9.4). Returns false when a fresh answer lets identify run, so the call
+    // failed. Otherwise it is kept: identify now holds, or the re-ask brought no answer, which leaves only
+    // the one the unimplemented contradicted. A reset(), an opt-out or a later identify() meanwhile settles
+    // it instead.
+    private suspend fun keptAfterUnimplemented(identify: PendingIdentify): Boolean {
+        val fresh = hello.recheck()
+        if (fresh && hello.allows(PROFILES)) return false
+        when {
+            !identity.isCurrentAnonymousId(identify.anonymousId) ->
+                logger.debug("identify() finished after the identity was reset; it was not applied")
+
+            identify.call != identifyCalls ->
+                logger.debug("identify() finished after a later identify(); the later one stands")
+
+            // The ask that settled the re-ask already ran the listener, so the call waits for the next one.
+            else -> keptIdentify = identify
+        }
+        return true
+    }
+
+    // Hello settled, answered or not: queued events go if they may, and so does a kept identify.
+    private fun helloChanged() {
+        dispatcher.flush()
+        val kept = keptIdentify ?: return
+        if (!hello.allows(PROFILES)) return
+        keptIdentify = null
+        launchIdentify(kept)
+    }
+
+    private fun dropKeptIdentify(reason: String) {
+        if (keptIdentify == null) return
+        keptIdentify = null
+        logger.debug("identify() was dropped: $reason while it waited for the server")
     }
 
     /** Main-thread callbacks, queued like calls so that they run in order with them. */
@@ -687,6 +750,9 @@ internal class Client(
         override fun current(): Map<String, Any?> = emptyMap()
     }
 
+    // One identify() call: what it sends, the anonymous id it was made under, and its place among the calls.
+    private class PendingIdentify(val request: IdentifyRequest, val anonymousId: String, val call: Int)
+
     private inner class ConsentPurge : TrackingConsentController.Purge {
         override val isIdentified: Boolean get() = identity.externalId != null
 
@@ -699,11 +765,4 @@ internal class Client(
             identity.clear()
         }
     }
-}
-
-// Every package runs until the client asks the server's Hello.
-private object OpenGate : Gate {
-    override fun allows(pkg: String): Boolean = true
-
-    override suspend fun recheck(): Boolean = true
 }

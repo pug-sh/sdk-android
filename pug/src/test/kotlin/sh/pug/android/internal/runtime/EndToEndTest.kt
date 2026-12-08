@@ -13,6 +13,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.QueueDispatcher
+import mockwebserver3.RecordedRequest
 import sh.pug.android.MemoryStorage
 import sh.pug.android.Options
 import sh.pug.android.internal.FixedRandom
@@ -23,7 +25,7 @@ import sh.pug.android.internal.wire.ReferenceMessages
 
 /** The whole pipeline on a real worker, over HTTP, with requests decoded by protobuf-java. */
 class EndToEndTest {
-    private val server = MockWebServer()
+    private val server = MockWebServer().apply { dispatcher = HelloAnswering() }
 
     @BeforeTest
     fun startServer() {
@@ -44,7 +46,14 @@ class EndToEndTest {
         client.track("add_to_cart", mapOf("price" to 9.99), null)
         client.track("purchase", null, null)
 
-        val request = server.takeRequestWithin()
+        // Hello is asked first, and the events wait for its answer.
+        val hello = server.takeRequestWithin()
+        assertEquals(HttpTransport.HELLO_PATH, hello.url.encodedPath)
+        assertEquals(
+            "sdk-android",
+            DynamicMessage.parseFrom(ReferenceMessages.helloRequest, hello.bodyBytes()).string("sdk"),
+        )
+        val request = takeDataRequest()
         assertEquals("/sdk.events.v1.EventsService/BatchCreate", request.url.encodedPath)
         val events = request.decodeEvents()
         assertEquals(listOf("checkout_started", "add_to_cart", "purchase"), events.map { it.string("kind") })
@@ -65,10 +74,10 @@ class EndToEndTest {
         val client = client(storage) { batchMaxSize = 1 }
 
         client.identify("user-42", mapOf("plan" to "pro"))
-        val identify = server.takeRequestWithin()
+        val identify = takeDataRequest()
         awaitLinked(storage)
         client.track("after", null, null)
-        val batch = server.takeRequestWithin()
+        val batch = takeDataRequest()
 
         assertEquals("/sdk.profiles.v1.ProfilesSDKService/Identify", identify.url.encodedPath)
         val message = DynamicMessage.parseFrom(ReferenceMessages.identifyRequest, identify.bodyBytes())
@@ -88,8 +97,8 @@ class EndToEndTest {
         }
 
         client.track("app_open", null, null)
-        val failed = server.takeRequestWithin()
-        val retried = server.takeRequestWithin()
+        val failed = takeDataRequest()
+        val retried = takeDataRequest()
 
         assertContentEquals(failed.bodyBytes(), retried.bodyBytes())
         destroy(client)
@@ -108,6 +117,14 @@ class EndToEndTest {
             .also { it.start(null) }
     }
 
+    // The next request other than Hello, which the server answers on its own.
+    private fun takeDataRequest(): RecordedRequest {
+        while (true) {
+            val request = server.takeRequestWithin()
+            if (request.url.encodedPath != HttpTransport.HELLO_PATH) return request
+        }
+    }
+
     // The link lands on the worker after the response, so it can trail the server seeing the request.
     private fun awaitLinked(storage: MemoryStorage) = runBlocking {
         withTimeout(10_000) {
@@ -117,6 +134,16 @@ class EndToEndTest {
 
     private fun destroy(client: Client) = runBlocking {
         withTimeout(10_000) { client.destroy().join() }
+    }
+
+    // Answers Hello as a server serving what this release requires, and every other request from the queue.
+    private class HelloAnswering : QueueDispatcher() {
+        override fun dispatch(request: RecordedRequest): MockResponse =
+            if (request.url.encodedPath == HttpTransport.HELLO_PATH) {
+                protobufResponse(servedHello())
+            } else {
+                super.dispatch(request)
+            }
     }
 
     private companion object {

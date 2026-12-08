@@ -2,9 +2,11 @@ package sh.pug.android.internal.runtime
 
 import android.app.Application
 import com.google.protobuf.DynamicMessage
+import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import java.io.File
 import java.net.InetSocketAddress
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -23,6 +25,7 @@ import sh.pug.android.Options
 import sh.pug.android.internal.platform.HomeActivity
 import sh.pug.android.internal.storage.FileStorage
 import sh.pug.android.internal.storage.StorageKeys
+import sh.pug.android.internal.transport.HttpTransport
 import sh.pug.android.internal.wire.ReferenceMessages
 
 /**
@@ -33,15 +36,20 @@ import sh.pug.android.internal.wire.ReferenceMessages
 class AndroidEndToEndTest {
     private val application: Application = RuntimeEnvironment.getApplication()
     private val batches = LinkedBlockingQueue<List<DynamicMessage>>()
+
+    // Hello answers once the launch is tracked, so that the events it held go out as one batch.
+    private val launched = CountDownLatch(1)
     private val server =
         HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-            createContext("/sdk.events.v1.EventsService/BatchCreate") { exchange ->
+            createContext(HttpTransport.HELLO_PATH) { exchange ->
+                exchange.requestBody.readBytes()
+                launched.await(10, TimeUnit.SECONDS)
+                respond(exchange, servedHello().toByteArray())
+            }
+            createContext(HttpTransport.BATCH_CREATE_PATH) { exchange ->
                 val events = decodeEvents(exchange.requestBody.readBytes())
                 batches.add(events)
-                val body = ReferenceMessages.batchResponse(events.size, 0, emptyMap()).toByteArray()
-                exchange.responseHeaders.add("Content-Type", "application/proto")
-                exchange.sendResponseHeaders(200, body.size.toLong())
-                exchange.responseBody.use { it.write(body) }
+                respond(exchange, ReferenceMessages.batchResponse(events.size, 0, emptyMap()).toByteArray())
             }
             start()
         }
@@ -67,6 +75,7 @@ class AndroidEndToEndTest {
             },
         )
         val home = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        launched.countDown()
         val launch = nextBatch()
         home.pause().stop()
         val close = nextBatch()
@@ -85,6 +94,12 @@ class AndroidEndToEndTest {
         assertEquals(listOf("app_close"), close.map { it.string("kind") })
         val keys = StorageKeys(PROJECT)
         awaitStoredKeys(listOf(keys.session, keys.profile, keys.lastVersion))
+    }
+
+    private fun respond(exchange: HttpExchange, body: ByteArray) {
+        exchange.responseHeaders.add("Content-Type", "application/proto")
+        exchange.sendResponseHeaders(200, body.size.toLong())
+        exchange.responseBody.use { it.write(body) }
     }
 
     private fun nextBatch(): List<DynamicMessage> = assertNotNull(batches.poll(10, TimeUnit.SECONDS), "no batch")

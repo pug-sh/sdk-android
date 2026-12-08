@@ -8,6 +8,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okio.Buffer
+import sh.pug.android.internal.protocol.REQUIRES
 import sh.pug.android.internal.wire.ReferenceMessages
 
 internal fun MockWebServer.takeRequestWithin(seconds: Long = 10): RecordedRequest =
@@ -42,3 +43,8 @@ internal fun protobufResponse(body: ByteArray): MockResponse = MockResponse
     .setHeader("Content-Type", "application/proto")
     .body(Buffer().write(body))
     .build()
+
+/** Hello's answer from a server that serves every package this release requires, at the minor it requires. */
+internal fun servedHello(): DynamicMessage = ReferenceMessages.helloAnswer(
+    REQUIRES.map { (name, minor) -> ReferenceMessages.protocolPackage(name, minor, status = 1) },
+)

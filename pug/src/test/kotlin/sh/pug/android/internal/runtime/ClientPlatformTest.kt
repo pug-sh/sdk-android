@@ -29,12 +29,16 @@ import sh.pug.android.internal.platform.AutoProperties
 import sh.pug.android.internal.platform.FakePlatform
 import sh.pug.android.internal.platform.LifecycleObserver
 import sh.pug.android.internal.platform.Platform
+import sh.pug.android.internal.protocol.EVENTS
+import sh.pug.android.internal.protocol.PROFILES
 import sh.pug.android.internal.storage.FileStorage
 import sh.pug.android.internal.storage.STORAGE_SYNC_DELAY_MS
 import sh.pug.android.internal.storage.StorageKeys
 import sh.pug.android.internal.transport.RpcCode
+import sh.pug.android.internal.wire.HelloResponse
 import sh.pug.android.internal.wire.PropertyValue.IntValue
 import sh.pug.android.internal.wire.PropertyValue.StringValue
+import sh.pug.android.internal.wire.ProtocolPackage
 
 /** The client with a device under it: auto-properties, the app lifecycle, screens, installs, files. */
 class ClientPlatformTest {
@@ -88,6 +92,8 @@ class ClientPlatformTest {
     fun `leaving the foreground sends app_close at once, and the queue with it`() {
         val platform = FakePlatform()
         val client = client(platform) { batchMaxWaitMs = 60_000 }
+        // Hello answers first.
+        scheduler.runCurrent()
 
         platform.foreground()
         client.track("a", null, null)
@@ -127,6 +133,8 @@ class ClientPlatformTest {
         platform.background()
         scheduler.runCurrent()
         client.optInTracking()
+        // Opting in asks Hello, which answers before the next visit.
+        scheduler.runCurrent()
         platform.foreground()
         platform.background()
         scheduler.runCurrent()
@@ -367,6 +375,8 @@ class ClientPlatformTest {
             storage = null
             batchMaxWaitMs = 60_000
         }
+        // Hello answers first.
+        scheduler.runCurrent()
 
         client.track("a", null, null)
         scheduler.runCurrent()
@@ -384,6 +394,8 @@ class ClientPlatformTest {
             storage = null
             batchMaxWaitMs = 60_000
         }
+        // Hello answers first.
+        scheduler.runCurrent()
         client.track("a", null, null)
         scheduler.advanceTimeBy(STORAGE_SYNC_DELAY_MS)
         scheduler.runCurrent()
@@ -405,6 +417,8 @@ class ClientPlatformTest {
                     get() = if (failing) throw IllegalStateException("boom") else emptySet()
             }
         val client = client(FakePlatform(properties = properties)) { autoInstallEvents = false }
+        // Hello answers first.
+        scheduler.runCurrent()
 
         client.track("a", null, null)
         scheduler.runCurrent()
@@ -562,6 +576,43 @@ class ClientPlatformTest {
         assertEquals(listOf("App lifecycle events are not tracked: observing them failed"), logger.errors)
     }
 
+    @Test
+    fun `coming to the foreground re-asks a hold`() {
+        transport.answerNextHello(
+            HelloResponse(listOf(ProtocolPackage(EVENTS, 1, DISABLED, ""), ProtocolPackage(PROFILES, 1, SERVED, ""))),
+        )
+        val platform = FakePlatform()
+        client(platform)
+        scheduler.runCurrent()
+        assertEquals(1, transport.helloRequests.size)
+
+        platform.foreground()
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.helloRequests.size)
+    }
+
+    @Test
+    fun `going to the background while events hold still stores the queue`() {
+        transport.holdHello()
+        val directory = folder.newFolder("pug")
+        val platform = FakePlatform(directory)
+        val client = client(platform) {
+            storage = null
+            autoOpenCloseEvents = false
+        }
+
+        client.track("a", null, null)
+        scheduler.runCurrent()
+        assertEquals(emptyList(), storedKinds(directory))
+        platform.background()
+        scheduler.runCurrent()
+
+        // The drain settles at once without sending, and storage is written all the same.
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(listOf("a"), storedKinds(directory))
+    }
+
     private fun client(
         platform: Platform = FakePlatform(),
         previousTeardown: Job? = null,
@@ -606,5 +657,9 @@ class ClientPlatformTest {
     private companion object {
         const val PROJECT = "proj_1"
         const val START = 1_760_000_000_000L
+
+        // public.protocol.v1.Status, by wire number.
+        const val SERVED = 1
+        const val DISABLED = 3
     }
 }
