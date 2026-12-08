@@ -18,3 +18,14 @@ sh.pug.android.internal.protocol.PackagesKt: public static final java.lang.Strin
 sh.pug.android.internal.protocol.PackagesKt: public static final java.lang.String getPROFILES()
 sh.pug.android.internal.protocol.RequiresKt: public static final java.util.Map getREQUIRES()
 sh.pug.android.internal.logging.SafeLogger: public final void info(java.lang.String)
+sh.pug.android.internal.protocol.Gate
+sh.pug.android.internal.protocol.Hello$Answer$NoHello
+sh.pug.android.internal.protocol.Hello$Answer$Packages
+sh.pug.android.internal.protocol.Hello$Answer
+sh.pug.android.internal.protocol.Hello$Verdict$Holds
+sh.pug.android.internal.protocol.Hello$Verdict$Runs
+sh.pug.android.internal.protocol.Hello$Verdict$Waiting
+sh.pug.android.internal.protocol.Hello$Verdict
+sh.pug.android.internal.protocol.Hello$ask$1
+sh.pug.android.internal.protocol.Hello$schedule$1
+sh.pug.android.internal.protocol.Hello

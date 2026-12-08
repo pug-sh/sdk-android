@@ -21,6 +21,7 @@ internal class FakeTransport(private val now: () -> Long = { 0L }) : Transport {
     val batchTimes = mutableListOf<Long>()
     val identifies = mutableListOf<IdentifyRequest>()
     val helloRequests = mutableListOf<HelloRequest>()
+    val helloTimes = mutableListOf<Long>()
 
     /** While set, every batch fails with this code. */
     var batchFailure: RpcCode? = null
@@ -99,6 +100,7 @@ internal class FakeTransport(private val now: () -> Long = { 0L }) : Transport {
     // Unscripted, the server serves every package the request names, at the minor it names.
     override suspend fun hello(request: HelloRequest): HelloResponse {
         helloRequests += request
+        helloTimes += now()
         if (holdingHello) {
             val gate = CompletableDeferred<Unit>()
             heldHellos += gate
