@@ -37,6 +37,50 @@ class SafeLoggerTest {
     }
 
     @Test
+    fun `info reaches the delegate with debug off`() {
+        val delegate = RecordingLogger()
+
+        SafeLogger(delegate, isDebugEnabled = false).info("caught up")
+
+        assertEquals(listOf(RecordingLogger.Entry("info", "caught up", null)), delegate.entries)
+    }
+
+    @Test
+    fun `a logger that doesn't override info gets it at debug`() {
+        val debugs = mutableListOf<String>()
+        val delegate =
+            object : Logger {
+                override fun debug(message: String) {
+                    debugs += message
+                }
+
+                override fun warn(message: String, throwable: Throwable?) = Unit
+
+                override fun error(message: String, throwable: Throwable?) = Unit
+            }
+
+        SafeLogger(delegate, isDebugEnabled = false).info("caught up")
+
+        assertEquals(listOf("caught up"), debugs)
+    }
+
+    @Test
+    fun `a Java logger without info compiles and gets info at debug`() {
+        val delegate = JavaLogger()
+
+        SafeLogger(delegate, isDebugEnabled = false).info("caught up")
+
+        assertEquals(listOf("caught up"), delegate.debugs)
+    }
+
+    @Test
+    fun `a throwing info is contained`() {
+        for (failure in listOf(IllegalStateException(), OutOfMemoryError(), CancellationException("not ours"))) {
+            SafeLogger(ThrowingLogger(failure), isDebugEnabled = false).info("d")
+        }
+    }
+
+    @Test
     fun `a throwing logger is contained, whatever it throws`() {
         for (failure in listOf(IllegalStateException(), OutOfMemoryError(), CancellationException("not ours"))) {
             val logger = SafeLogger(ThrowingLogger(failure), isDebugEnabled = true)
@@ -72,6 +116,8 @@ class SafeLoggerTest {
 
     private class ThrowingLogger(private val failure: Throwable) : Logger {
         override fun debug(message: String) = throw failure
+
+        override fun info(message: String) = throw failure
 
         override fun warn(message: String, throwable: Throwable?) = throw failure
 

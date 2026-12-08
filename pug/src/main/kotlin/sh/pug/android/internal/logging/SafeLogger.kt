@@ -10,6 +10,10 @@ internal object LogcatLogger : Logger {
         Log.d(LOG_TAG, message)
     }
 
+    override fun info(message: String) {
+        Log.i(LOG_TAG, message)
+    }
+
     override fun warn(message: String, throwable: Throwable?) {
         Log.w(LOG_TAG, message, throwable)
     }
@@ -31,6 +35,15 @@ internal class SafeLogger(private val delegate: Logger, val isDebugEnabled: Bool
         if (!isDebugEnabled) return
         try {
             delegate.debug(message)
+        } catch (t: Throwable) {
+            reportFailure(t)
+        }
+    }
+
+    // Never gated: it is the counterpart of a warning or error the app already saw.
+    fun info(message: String) {
+        try {
+            delegate.info(message)
         } catch (t: Throwable) {
             reportFailure(t)
         }

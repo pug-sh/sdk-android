@@ -128,7 +128,12 @@ public final class sh/pug/android/Events {
 public abstract interface class sh/pug/android/Logger {
 	public abstract fun debug (Ljava/lang/String;)V
 	public abstract fun error (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public fun info (Ljava/lang/String;)V
 	public abstract fun warn (Ljava/lang/String;Ljava/lang/Throwable;)V
+}
+
+public final class sh/pug/android/Logger$DefaultImpls {
+	public static fun info (Lsh/pug/android/Logger;Ljava/lang/String;)V
 }
 
 public final class sh/pug/android/MemoryStorage : sh/pug/android/Storage {
