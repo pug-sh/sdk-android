@@ -14,7 +14,7 @@ out of scope.
 Gradle provisions its own JDK 21 (`gradle/gradle-daemon-jvm.properties`; any JDK launches the
 wrapper) and fetches buf from Maven Central at the version in `gradle/libs.versions.toml` (the
 Makefile runs it from `build/buf/buf`). Put the Android SDK path in an untracked `local.properties`
-(`sdk.dir=…`). The sample app runs in dry run until `~/.gradle/gradle.properties` sets
+(`sdk.dir=...`). The sample app runs in dry run until `~/.gradle/gradle.properties` sets
 `pug.sample.projectId` and `pug.sample.apiKey` (and, optionally, `pug.sample.endpoint`).
 
 ## Commands
@@ -26,6 +26,7 @@ make fmt         # spotlessApply (ktlint, android_studio style)
 make abi-dump    # rewrite pug/api/pug.api after an intended public API change; review the diff
 make locks       # rewrite pug/gradle.lockfile after a runtime dependency change; review the diff
 make protos      # regenerate from proto/: test descriptor set + typed track API
+                 # + protocol.json and REQUIRES
 make typed-track # only the typed track API: TrackNamespace.kt, Events.kt, events/Events.kt, WellKnownEvents.kt
 make ci          # protos + check-codegen + locks + check-locks + check: what CI runs
 ```
@@ -49,9 +50,9 @@ Locally, `make publish-central` takes the same values as `CENTRAL_USERNAME`, `CE
 
 Module `:pug`, package `sh.pug.android`, explicit API mode. Public: the `Pug` object (the entry
 point, `@JvmStatic`), `Options` (opaque, built by `Options.Builder` or the Kotlin
-`Options(apiKey) { … }`), `TrackOptions`, `TrackingConsent`, `Logger`, `Storage`,
+`Options(apiKey) { ... }`), `TrackOptions`, `TrackingConsent`, `Logger`, `Storage`,
 `MemoryStorage`, the generated `TrackNamespace` (`Pug.track`, a `@JvmField` beside the
-`track(kind, …)` and `track(event)` functions) and `Events`, `NamedArguments`, and in
+`track(kind, ...)` and `track(event)` functions) and `Events`, `NamedArguments`, and in
 `sh.pug.android.events` the `WellKnownEvent` base of the generated event classes (Java's typed
 form). Storage defaults to files under `noBackupFilesDir/pug/`.
 
@@ -77,6 +78,12 @@ form). Storage defaults to files under `noBackupFilesDir/pug/`.
   order to `Facade.trackTyped`; event objects hold theirs in that order, and `Client.trackTyped` names
   them from the `EventSchema` (`internal/event/EventSchema.kt`), sends Durations as `duration_value`,
   merges `extras` and warns when a required property is missing or a duration property holds a number.
+- **Generated too:** `protocol.json` and `internal/protocol/Requires.kt` come from
+  `tools/gen-protocol` (the Gradle module `:tools:gen-protocol`, run by `make protos` on a
+  `buf build` JSON image of `proto/public/protocol/v1`). `protocol.json` names the packages the SDK
+  speaks; the tool copies each one's minor from the vendored `table.proto` into it and into
+  `REQUIRES`. To speak a new package, name it in `protocol.json` and run `make protos`;
+  `check-codegen` fails on drift.
 - `internal/runtime/`: `Facade` is the state behind `Pug`: init validation, pre-init warnings,
   never-throw wrappers, the one shared worker, and the handoff that makes a new client wait for the
   last one's teardown. `Client` is one configured instance: calls (and lifecycle callbacks) map
@@ -87,7 +94,17 @@ form). Storage defaults to files under `noBackupFilesDir/pug/`.
   that ends once the client no longer touches storage. `EventDispatcher` delivers: size, timer and
   immediate triggers, one batch in flight, retry backoff, `drain()` for explicit flushes,
   backgrounding and teardown, and warns about the events the server dropped from a batch it accepted
-  or an answer it could not read.
+  or an answer it could not read. It sends nothing while the gate holds `sdk.events.v1`; a batch
+  answered `unimplemented` waits for the gate's re-ask, and is parked until the gate next settles
+  when that brings no fresh answer. `Client` keeps the latest identify while `sdk.profiles.v1`
+  holds.
+- `internal/protocol/`: `Hello` is the gate (the spec's section 9): once state is restored, and only
+  while consent is granted and dry run is off, it asks the server's `Hello`, one ask at a time, and
+  decides per package whether it may run, logging a hold once at error, its end at info and a
+  deprecation once. It is confined to the worker like the rest of `Client`: its timers, its ask in
+  flight and its change listeners, which run there after every settled ask, failures included.
+  `EventDispatcher` sees it only through `Gate` (`allows`, `recheck`), which `FakeGate` stands in
+  for in tests. The answer lives in memory only: nothing stores it, so every process asks again.
 - `internal/platform/`: `Platform` is what the runtime takes from the device (storage directory,
   auto-properties, install source, lifecycle observation, posting to the main thread), so
   `Client` runs on a plain JVM in tests. `AndroidPlatform` is the real one:
@@ -110,13 +127,14 @@ form). Storage defaults to files under `noBackupFilesDir/pug/`.
   nothing.
 - `internal/wire/`: hand-rolled protobuf codec. `Models.kt` holds the domain types the rest of the
   SDK builds (`Event`, `PropertyValue`, `JsonValue` for identify traits, `IdentifyRequest`,
-  `BatchCreateResponse`). `Wire` encodes `BatchCreateRequest` / `IdentifyRequest` and decodes
-  `BatchCreateResponse`; `ProtoWriter` / `ProtoReader` are the wire primitives.
-- `internal/transport/`: `Transport` (suspend `sendBatch` / `identify`), implemented by
-  `HttpTransport`: Connect unary over `HttpURLConnection`, its sockets opened under a
-  TrafficStats tag (StrictMode's `detectUntaggedSockets`). Every failure surfaces as
-  `TransportException(code, isPermanent)`; `RpcCode` holds the Connect codes, the permanent set
-  and the HTTP-status fallback table.
+  `BatchCreateResponse`). `Wire` encodes `BatchCreateRequest` / `IdentifyRequest` / `HelloRequest`
+  and decodes `BatchCreateResponse` / `HelloResponse`; `ProtoWriter` / `ProtoReader` are the wire
+  primitives.
+- `internal/transport/`: `Transport` (suspend `sendBatch` / `identify` / `hello`, the last without
+  the API key), implemented by `HttpTransport`: Connect unary over `HttpURLConnection`, its sockets
+  opened under a TrafficStats tag (StrictMode's `detectUntaggedSockets`). Every failure surfaces as
+  `TransportException(code, isPermanent)`; `RpcCode` holds the Connect codes, the permanent set and
+  the HTTP-status fallback table.
 
 ## Invariants
 

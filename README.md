@@ -20,10 +20,21 @@ dependencies {
 }
 ```
 
+### Upgrading from 0.3.0 or earlier
+
+- Every send now waits for the server's `Hello` to say it may go out (see
+  [Server compatibility](#server-compatibility)). The hosted service serves `Hello`, so nothing
+  changes there.
+- A self-hosted server, and its workers, must first be upgraded to a release that serves `Hello`,
+  with `/public.protocol.v1.ProtocolService/` routed to it. Against an older server this release
+  holds every event and identify, and logs why.
+- `Logger` has a new method, `info`. Its default forwards to `debug`, so existing loggers keep
+  compiling, Java ones included.
+
 ### Upgrading from 0.2.1 or earlier
 
 - Durations go out as durations, which the server stores as seconds, instead of text such as
-  `"1.5s"`: the typed methods' `…Ms` arguments and any `Duration` property. A `Duration` trait, or
+  `"1.5s"`: the typed methods' `...Ms` arguments and any `Duration` property. A `Duration` trait, or
   one inside a map or list property, is a number of seconds. Filters and charts on the old text do
   not match the new events.
 - A self-hosted server and events worker must be at v0.0.65 or later first: an older server drops
@@ -61,7 +72,7 @@ each time an activity resumes on a different screen, and `app_install` or `app_u
 Every call returns at once, can be made from any thread, and never throws: calls run in order on one
 background thread, and failures are logged rather than raised. The one exception is `Pug.init`,
 which throws `IllegalArgumentException` for a blank project id, an API key that is not the project's
-public key (`pub_…`), or an endpoint that is not an http(s) URL. Calls made before `Pug.init` are ignored with a warning, and so is a second
+public key (`pub_...`), or an endpoint that is not an http(s) URL. Calls made before `Pug.init` are ignored with a warning, and so is a second
 `Pug.init` until `Pug.destroy`. `Pug.init` does no disk or network work on the calling thread, so it
 is safe on the main thread under StrictMode, and the SDK's connections carry a TrafficStats tag, so
 `detectUntaggedSockets` does not report them. The consent getters never wait either; see
@@ -134,7 +145,7 @@ server and events worker must be at v0.0.65 or later to accept a duration: an ol
 event (before v0.0.55, its whole batch), and an older events worker loses the whole batch.
 
 `TrackOptions { immediate = true }` sends the event on its own right away instead of with the next
-batch; if that send fails it joins the queue for a retry. `TrackOptions { timestamp = … }` sets when
+batch; if that send fails it joins the queue for a retry. `TrackOptions { timestamp = ... }` sets when
 the event happened, in epoch milliseconds, for an event recorded after the fact.
 
 ### Well-known events
@@ -212,7 +223,8 @@ Pug.identify("user-42", mapOf("email" to "ada@example.com", "plan" to "pro"))
 events tracked anonymously so far to that user. Traits may nest maps and lists, and a `Duration` is
 sent as a number of seconds. A blank id, or one starting with `cookieless-` or `crawler-` (reserved
 by the server), is rejected with an error in the log.
-`identify` is never retried; a failure is logged.
+A failed `identify` is logged, not retried. While the server can't take it yet, the latest call
+waits and goes once it can (see [Server compatibility](#server-compatibility)).
 
 ```kotlin
 Pug.reset()          // On logout: a new anonymous id and session, and no user id.
@@ -255,7 +267,7 @@ settings screen still holds after a restart.
 - `getTrackingConsent()` is the consent in effect, `isTrackingEnabled()` whether it is granted, and
   `isConsentPending()` whether the user has yet to choose. They answer at once and never wait. Right
   after `Pug.init`, while the SDK is still reading the saved choice on its own thread, they answer
-  "not known yet": `null`, `false` and `true`. `Pug.whenConsentReady { … }` runs its block on the
+  "not known yet": `null`, `false` and `true`. `Pug.whenConsentReady { ... }` runs its block on the
   main thread as soon as they answer for this user, on the main thread's next turn if they already do.
 
 ## Auto-properties
@@ -282,10 +294,13 @@ read for each event; the rest once per launch.
 
 ## Delivery and storage
 
-- Events are queued and sent in batches, one request at a time. A request that fails
+- Events are queued and sent in batches, one request at a time, once the server's `Hello` allows
+  it (see [Server compatibility](#server-compatibility)). A request that fails
   for a reason that may pass (no network, a timeout, a server error, a captive portal) is retried
   with exponential backoff from `batchMaxWaitMs` (at least a second) up to five minutes. A request the
-  server rejects for good is dropped and logged as an error. A batch the server accepts can still
+  server rejects for good is dropped and logged as an error, except one answered `unimplemented`:
+  the SDK asks `Hello` again first, and keeps the batch if the server can't take it now, or if the
+  answer doesn't come. A batch the server accepts can still
   lose single events, such as one that breaks a validation rule: a warning gives the server's reasons
   and names the first three invalid events with the rules they broke.
 - Undelivered events, identity and consent are kept in files under the app's `noBackupFilesDir`,
@@ -300,22 +315,64 @@ read for each event; the rest once per launch.
 In a multi-process app, call `Pug.init` in one process only, usually the main one: processes would
 otherwise share the SDK's files.
 
+## Server compatibility
+
+Once it has started, the SDK asks the server which API versions it serves: one small `Hello`
+request, without the API key, to the same endpoint as events. No call waits for the answer, but
+nothing is sent until it says it may be. The answer is kept in memory only, so each process asks
+again. Against a server too old for this release, the SDK holds what it would otherwise lose,
+rather than send what the server would drop:
+
+- Events stay queued, up to `batchMaxQueueSize` (past that the oldest are dropped), and are sent
+  once the server is upgraded. Like any undelivered event, they are kept on the device and survive
+  restarts, unless you pass `storage = MemoryStorage()`.
+- `identify` keeps only the latest call, in memory, and sends it when the hold ends.
+- An error in the log says why, once, with a link to what to do about it:
+
+  ```text
+  holding events: this server doesn't answer Hello, so it is older than sdk-android 0.4.0 supports. They are kept (up to 1000) and sent once the server is upgraded. https://compat.pugs.dev/#sdk-android
+  ```
+
+  Once the server catches up, an info message says so and everything held goes out:
+  `the server now serves sdk.events.v1 minor 1; sending held events.` A server that deprecates a
+  version this release speaks gets a warning, once, saying to upgrade the SDK.
+
+With no answer yet, a server that can't be reached is asked again after 5 seconds, then less often,
+up to every 5 minutes; the first failure is a warning, and the rest are debug messages until it
+answers. While holding, the SDK asks again every 5 minutes, and at once when the app comes to the
+foreground. Otherwise it refreshes the answer on the first send or `identify` after an hour, and
+whenever the server answers one with `unimplemented`. Nothing asks while tracking consent is
+denied, or in dry run.
+
+**Self-hosted:** upgrade your pug server, and its workers with it, to a release that serves `Hello`
+before moving to sdk-android 0.4.0 or later. Route `/public.protocol.v1.ProtocolService/` to the
+server like the other API paths: a proxy that answers 404 there makes a current server look older
+than `Hello`, and the SDK holds everything. To check, this should answer with JSON listing the
+server's packages:
+
+```sh
+curl 'https://pug.example.com/public.protocol.v1.ProtocolService/Hello?connect=v1&encoding=json&message=%7B%7D'
+```
+
 ## Logging
 
-Messages go to Logcat under the tag `Pug`: warnings and errors always, debug messages with
-`debug = true`. A `Logger` receives them instead:
+Messages go to Logcat under the tag `Pug`: warnings, errors and info messages always, debug
+messages with `debug = true`. A `Logger` receives them instead:
 
 ```kotlin
 Options("pub_your_public_key") {
     logger = object : Logger {
         override fun debug(message: String) = Timber.d(message)
+        override fun info(message: String) = Timber.i(message)
         override fun warn(message: String, throwable: Throwable?) = Timber.w(throwable, message)
         override fun error(message: String, throwable: Throwable?) = Timber.e(throwable, message)
     }
 }
 ```
 
-A logger that throws is contained.
+`info` carries news that needs no action, such as the server catching up with what the SDK held for
+it. Unless overridden, it goes to `debug`, whether debug logging is on or not. A logger that throws
+is contained.
 
 ## Java
 
