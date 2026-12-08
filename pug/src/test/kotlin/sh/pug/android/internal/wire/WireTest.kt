@@ -220,6 +220,77 @@ class WireTest {
         assertFailsWith<ProtoDecodeException> { Wire.decodeBatchCreateResponse(byteArrayOf(0x0B)) }
     }
 
+    @Test
+    fun `hello request matches protobuf-java byte for byte`() {
+        // Out of order: the encoder sorts the map, as protobuf-java's deterministic output does.
+        val request =
+            HelloRequest(
+                sdk = "sdk-android",
+                sdkVersion = "0.3.0",
+                requires = linkedMapOf("sdk.profiles.v1" to 2, "sdk.events.v1" to 1),
+            )
+
+        val encoded = Wire.encodeHelloRequest(request)
+
+        val reference = ReferenceMessages.hello(request)
+        assertContentEquals(reference.toByteArray(), encoded)
+        assertEquals(reference, DynamicMessage.parseFrom(ReferenceMessages.helloRequest, encoded))
+    }
+
+    @Test
+    fun `hello response decodes what protobuf-java writes`() {
+        val answer = ReferenceMessages.helloAnswer(helloPackages(), serverVersion = "v0.0.70")
+
+        assertEquals(HelloResponse(decodedHelloPackages), Wire.decodeHelloResponse(answer.toByteArray()))
+    }
+
+    @Test
+    fun `hello response skips fields a newer server adds`() {
+        val packages = helloPackages().toMutableList()
+        packages[2] = packages[2].toBuilder().setUnknownFields(unknown(7, varint = 42)).build()
+        val answer =
+            ReferenceMessages
+                .helloAnswer(packages, serverVersion = "v0.0.70")
+                .toBuilder()
+                .setUnknownFields(unknown(9, bytes = "a field from a newer server"))
+                .build()
+
+        assertEquals(HelloResponse(decodedHelloPackages), Wire.decodeHelloResponse(answer.toByteArray()))
+    }
+
+    @Test
+    fun `hello response reads a minor past Int MAX_VALUE as the newest, never as negative`() {
+        // protobuf-java holds uint32 4294967295 as -1.
+        val answer =
+            ReferenceMessages.helloAnswer(listOf(ReferenceMessages.protocolPackage("sdk.events.v1", -1, 1)))
+
+        assertEquals(Int.MAX_VALUE, Wire.decodeHelloResponse(answer.toByteArray()).packages.single().minor)
+    }
+
+    // A duplicate entry, a status this release doesn't know (9), and a package with neither minor nor status.
+    private fun helloPackages() = listOf(
+        ReferenceMessages.protocolPackage("sdk.events.v1", minor = 3, status = 1),
+        ReferenceMessages.protocolPackage("sdk.events.v1", minor = 9, status = 3),
+        ReferenceMessages.protocolPackage("sdk.profiles.v1", minor = 1, status = 2, sunset = "2027-06-01"),
+        ReferenceMessages.protocolPackage("shared.insights.v1", status = 9),
+        ReferenceMessages.protocolPackage("x.y.v1"),
+    )
+
+    private val decodedHelloPackages = listOf(
+        ProtocolPackage("sdk.events.v1", minor = 3, status = 1, sunset = ""),
+        ProtocolPackage("sdk.events.v1", minor = 9, status = 3, sunset = ""),
+        ProtocolPackage("sdk.profiles.v1", minor = 1, status = 2, sunset = "2027-06-01"),
+        ProtocolPackage("shared.insights.v1", minor = 0, status = 9, sunset = ""),
+        ProtocolPackage("x.y.v1", minor = 0, status = 0, sunset = ""),
+    )
+
+    private fun unknown(number: Int, varint: Long? = null, bytes: String? = null): UnknownFieldSet {
+        val field = UnknownFieldSet.Field.newBuilder()
+        varint?.let { field.addVarint(it) }
+        bytes?.let { field.addLengthDelimited(ByteString.copyFromUtf8(it)) }
+        return UnknownFieldSet.newBuilder().addField(number, field.build()).build()
+    }
+
     private fun fullEvent() = Event(
         eventId = "0192f3a4-1b2c-7d3e-8f40-5a6b7c8d9e0f",
         kind = "add_to_cart",

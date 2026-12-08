@@ -13,7 +13,7 @@ PROTO_MODULE := buf.build/pugsh/pug
 PROTO_COMMIT := 432c927edc274179ad23f1498a6ad20d
 # An allowlist: buf adds the transitive imports (buf/validate). sdk/devices is left out on purpose,
 # since this SDK does no device registration.
-PROTO_PATHS := --path sdk/events/v1 --path sdk/profiles/v1 --path common/events/v1 --path common/v1/property_value.proto
+PROTO_PATHS := --path sdk/events/v1 --path sdk/profiles/v1 --path common/events/v1 --path common/v1/property_value.proto --path public/protocol/v1
 
 DESCRIPTORS := pug/src/test/resources/pug.binpb
 # A JSON image keeps the source comments and names the custom options, which tools/gen-track reads.
@@ -54,7 +54,7 @@ protos: descriptors typed-track
 descriptors: $(BUF)
 	$(BUF) build --exclude-source-info --as-file-descriptor-set -o $(DESCRIPTORS)
 
-# The typed track API (`Pug.track.<event>(…)`, Events, the event classes, the event registry) from the event protos.
+# The typed track API (`Pug.track.<event>(...)`, Events, the event classes, the event registry) from the event protos.
 typed-track: $(BUF)
 	@mkdir -p $(dir $(EVENTS_IMAGE))
 	$(BUF) build --path proto/common/events/v1 -o $(EVENTS_IMAGE)

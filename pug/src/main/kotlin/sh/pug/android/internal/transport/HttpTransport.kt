@@ -21,6 +21,8 @@ import org.json.JSONObject
 import sh.pug.android.SDK_VERSION
 import sh.pug.android.internal.wire.BatchCreateResponse
 import sh.pug.android.internal.wire.Event
+import sh.pug.android.internal.wire.HelloRequest
+import sh.pug.android.internal.wire.HelloResponse
 import sh.pug.android.internal.wire.IdentifyRequest
 import sh.pug.android.internal.wire.ProtoDecodeException
 import sh.pug.android.internal.wire.Wire
@@ -56,6 +58,18 @@ internal class HttpTransport(
         unary(IDENTIFY_PATH, body, identifyTimeoutMillis)
     }
 
+    // Hello is a public RPC, so it goes without the key. Unlike an acknowledgement, an answer that can't
+    // be decoded is no answer: retry it.
+    override suspend fun hello(request: HelloRequest): HelloResponse {
+        val body = encode { Wire.encodeHelloRequest(request) }
+        val response = unary(HELLO_PATH, body, batchTimeoutMillis, withApiKey = false)
+        return try {
+            Wire.decodeHelloResponse(response)
+        } catch (e: ProtoDecodeException) {
+            throw TransportException(RpcCode.UNAVAILABLE, "could not decode the server's Hello answer", e)
+        }
+    }
+
     // An encoding failure repeats identically on every retry, so it is permanent.
     private inline fun encode(block: () -> ByteArray): ByteArray = try {
         block()
@@ -63,8 +77,13 @@ internal class HttpTransport(
         throw TransportException(RpcCode.INTERNAL, "could not encode the request", t, isPermanent = true)
     }
 
-    private suspend fun unary(path: String, body: ByteArray, timeoutMillis: Long): ByteArray {
-        val connection = open(path, body.size, timeoutMillis)
+    private suspend fun unary(
+        path: String,
+        body: ByteArray,
+        timeoutMillis: Long,
+        withApiKey: Boolean = true,
+    ): ByteArray {
+        val connection = open(path, body.size, timeoutMillis, withApiKey)
         val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
         val response =
             try {
@@ -84,7 +103,7 @@ internal class HttpTransport(
         return response.body
     }
 
-    private fun open(path: String, contentLength: Int, timeoutMillis: Long): HttpURLConnection {
+    private fun open(path: String, contentLength: Int, timeoutMillis: Long, withApiKey: Boolean): HttpURLConnection {
         val connection =
             try {
                 openConnection(URL(baseUrl + path)) as HttpURLConnection
@@ -103,7 +122,7 @@ internal class HttpTransport(
         connection.setFixedLengthStreamingMode(contentLength)
         connection.setRequestProperty("Content-Type", "application/proto")
         connection.setRequestProperty("Connect-Protocol-Version", "1")
-        connection.setRequestProperty("X-Api-Key", apiKey)
+        if (withApiKey) connection.setRequestProperty("X-Api-Key", apiKey)
         connection.setRequestProperty("User-Agent", USER_AGENT)
         return connection
     }
@@ -189,6 +208,7 @@ internal class HttpTransport(
     private companion object {
         const val BATCH_CREATE_PATH = "/sdk.events.v1.EventsService/BatchCreate"
         const val IDENTIFY_PATH = "/sdk.profiles.v1.ProfilesSDKService/Identify"
+        const val HELLO_PATH = "/public.protocol.v1.ProtocolService/Hello"
         const val USER_AGENT = "pug-android/$SDK_VERSION"
 
         // A BatchCreate answer lists each event the server dropped as invalid with up to 11 violations,

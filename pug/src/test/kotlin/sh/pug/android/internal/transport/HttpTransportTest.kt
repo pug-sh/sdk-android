@@ -1,6 +1,7 @@
 package sh.pug.android.internal.transport
 
 import com.google.protobuf.ByteString
+import com.google.protobuf.DynamicMessage
 import com.google.protobuf.UnknownFieldSet
 import java.io.IOException
 import java.net.ServerSocket
@@ -34,10 +35,13 @@ import okio.Buffer
 import sh.pug.android.SDK_VERSION
 import sh.pug.android.internal.wire.BatchCreateResponse
 import sh.pug.android.internal.wire.Event
+import sh.pug.android.internal.wire.HelloRequest
+import sh.pug.android.internal.wire.HelloResponse
 import sh.pug.android.internal.wire.IdentifyRequest
 import sh.pug.android.internal.wire.InvalidEvent
 import sh.pug.android.internal.wire.JsonValue
 import sh.pug.android.internal.wire.PropertyValue
+import sh.pug.android.internal.wire.ProtocolPackage
 import sh.pug.android.internal.wire.ReferenceMessages
 import sh.pug.android.internal.wire.Wire
 
@@ -392,8 +396,86 @@ class HttpTransportTest {
         assertEquals(0, server.requestCount)
     }
 
+    @Test
+    fun `hello posts to the protocol service without the API key`() = runBlocking {
+        server.enqueue(
+            protobuf(
+                ReferenceMessages.helloAnswer(listOf(ReferenceMessages.protocolPackage("sdk.events.v1", 2, 1))),
+            ),
+        )
+
+        val answer = transport().hello(helloRequest())
+
+        assertEquals(HelloResponse(listOf(ProtocolPackage("sdk.events.v1", 2, 1, ""))), answer)
+        val request = assertNotNull(server.takeRequest(1, TimeUnit.SECONDS))
+        assertEquals("POST", request.method)
+        assertEquals("/public.protocol.v1.ProtocolService/Hello", request.url.encodedPath)
+        assertEquals("application/proto", request.headers["Content-Type"])
+        assertEquals("1", request.headers["Connect-Protocol-Version"])
+        assertEquals("pug-android/$SDK_VERSION", request.headers["User-Agent"])
+        assertNull(request.headers["X-Api-Key"])
+        assertEquals(
+            ReferenceMessages.hello(helloRequest()),
+            DynamicMessage.parseFrom(ReferenceMessages.helloRequest, assertNotNull(request.body).toByteArray()),
+        )
+    }
+
+    @Test
+    fun `hello answers unimplemented on a 404`() = runBlocking {
+        // What a server older than Hello answers: its router has no such path.
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .code(404)
+                .setHeader("Content-Type", "text/plain; charset=utf-8")
+                .body("404 page not found\n")
+                .build(),
+        )
+
+        assertEquals(RpcCode.UNIMPLEMENTED, helloFailure().code)
+    }
+
+    @Test
+    fun `hello treats 429 and 503 as failures, never as unimplemented`() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(429).build())
+        server.enqueue(connectError(503, "unavailable", "draining"))
+
+        assertEquals(RpcCode.UNAVAILABLE, helloFailure().code)
+        assertEquals(RpcCode.UNAVAILABLE, helloFailure().code)
+    }
+
+    @Test
+    fun `hello treats a 2xx that isn't protobuf as unavailable`() = runBlocking {
+        server.enqueue(
+            MockResponse
+                .Builder()
+                .code(200)
+                .setHeader("Content-Type", "text/html; charset=utf-8")
+                .body("<html>Sign in to the hotel wifi</html>")
+                .build(),
+        )
+
+        assertEquals(RpcCode.UNAVAILABLE, helloFailure().code)
+    }
+
+    @Test
+    fun `hello treats a protobuf 2xx it cannot decode as unavailable`() = runBlocking {
+        server.enqueue(protobuf(byteArrayOf(0x0A, 0x7F)))
+
+        val error = helloFailure()
+
+        assertEquals(RpcCode.UNAVAILABLE, error.code)
+        assertFalse(error.isPermanent)
+    }
+
     private suspend fun sendFailure(transport: HttpTransport = transport()): TransportException =
         assertFailsWith<TransportException> { transport.sendBatch(listOf(event("first"))) }
+
+    private suspend fun helloFailure(transport: HttpTransport = transport()): TransportException =
+        assertFailsWith<TransportException> { transport.hello(helloRequest()) }
+
+    private fun helloRequest() =
+        HelloRequest("sdk-android", SDK_VERSION, linkedMapOf("sdk.events.v1" to 1, "sdk.profiles.v1" to 1))
 
     private fun transport(
         endpoint: String = server.url("/").toString(),
