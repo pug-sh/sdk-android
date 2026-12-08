@@ -14,3 +14,6 @@ sh.pug.android.internal.wire.HelloResponse
 sh.pug.android.internal.wire.ProtocolPackage
 sh.pug.android.internal.wire.Wire: public final sh.pug.android.internal.wire.HelloResponse decodeHelloResponse(byte[])
 sh.pug.android.internal.wire.Wire: public final byte[] encodeHelloRequest(sh.pug.android.internal.wire.HelloRequest)
+sh.pug.android.internal.protocol.PackagesKt: public static final java.lang.String getEVENTS()
+sh.pug.android.internal.protocol.PackagesKt: public static final java.lang.String getPROFILES()
+sh.pug.android.internal.protocol.RequiresKt: public static final java.util.Map getREQUIRES()

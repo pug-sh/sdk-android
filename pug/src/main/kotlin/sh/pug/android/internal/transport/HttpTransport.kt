@@ -205,19 +205,20 @@ internal class HttpTransport(
 
     private class RawResponse(val status: Int, val contentType: String, val body: ByteArray)
 
-    private companion object {
+    internal companion object {
+        // Packages.kt reads each path's package from these.
         const val BATCH_CREATE_PATH = "/sdk.events.v1.EventsService/BatchCreate"
         const val IDENTIFY_PATH = "/sdk.profiles.v1.ProfilesSDKService/Identify"
         const val HELLO_PATH = "/public.protocol.v1.ProtocolService/Hello"
-        const val USER_AGENT = "pug-android/$SDK_VERSION"
+        private const val USER_AGENT = "pug-android/$SDK_VERSION"
 
         // A BatchCreate answer lists each event the server dropped as invalid with up to 11 violations,
         // which may quote a property key: about a megabyte for a full batch with short keys. A longer
         // answer is cut off, and its batch still counts as delivered.
-        const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
+        private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
         // Any other body is at best a Connect error's JSON, and a portal's page comes back on every retry.
-        const val MAX_ERROR_BYTES = 64 * 1024
+        private const val MAX_ERROR_BYTES = 64 * 1024
     }
 }
 
