@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import sh.pug.android.SDK_VERSION
@@ -339,16 +339,34 @@ class HelloTest {
         scheduler.runCurrent()
         transport.holdHello()
 
-        val first = scope.launch { hello.recheck() }
-        val second = scope.launch { hello.recheck() }
+        val first = scope.async { hello.recheck() }
+        val second = scope.async { hello.recheck() }
         scheduler.runCurrent()
         assertEquals(2, transport.helloRequests.size)
         assertTrue(first.isActive && second.isActive)
 
         transport.releaseHello()
         scheduler.runCurrent()
-        assertTrue(first.isCompleted && second.isCompleted)
+        // Each caller learns that the shared ask brought a fresh answer.
+        assertTrue(first.getCompleted() && second.getCompleted())
         assertEquals(2, transport.helloRequests.size)
+    }
+
+    @Test
+    fun `recheck reports whether it brought a fresh answer`() {
+        val hello = hello()
+        hello.start()
+        scheduler.runCurrent()
+
+        assertTrue(recheck(hello))
+        // A failed re-ask keeps the last answer, which it does not make fresh.
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+        assertFalse(recheck(hello))
+        assertTrue(hello.allows(EVENTS))
+        // No Hello at all is an answer.
+        transport.failNextHello(RpcCode.UNIMPLEMENTED)
+        assertTrue(recheck(hello))
+        assertFalse(hello.allows(EVENTS))
     }
 
     @Test
@@ -432,7 +450,7 @@ class HelloTest {
         val hello = hello()
         // Paused until the first start.
         hello.foreground()
-        recheck(hello)
+        assertFalse(recheck(hello))
         assertEquals(emptyList(), transport.helloRequests)
 
         transport.failNextHello(RpcCode.UNIMPLEMENTED)
@@ -440,10 +458,8 @@ class HelloTest {
         scheduler.runCurrent()
         hello.pause()
         hello.foreground()
-        val recheck = scope.launch { hello.recheck() }
-        scheduler.runCurrent()
 
-        assertTrue(recheck.isCompleted)
+        assertFalse(recheck(hello))
         assertEquals(1, transport.helloRequests.size)
     }
 
@@ -477,14 +493,16 @@ class HelloTest {
         hello.start()
         scheduler.runCurrent()
         transport.holdHello()
-        val recheck = scope.launch { hello.recheck() }
+        val recheck = scope.async { hello.recheck() }
         scheduler.runCurrent()
         assertTrue(recheck.isActive)
 
         hello.destroy()
         scheduler.runCurrent()
 
-        assertTrue(recheck.isCompleted)
+        // Released with no fresh answer, and a destroyed gate lets nothing run.
+        assertFalse(recheck.getCompleted())
+        assertFalse(hello.allows(EVENTS))
     }
 
     @Test
@@ -588,9 +606,10 @@ class HelloTest {
     private fun hello(requires: Map<String, Int> = REQUIRES, random: Random = FixedRandom()) =
         Hello(transport, logger.safe(), scope, Clock { scheduler.currentTime }, random, QUEUE_CAP, requires)
 
-    private fun recheck(hello: Hello) {
-        scope.launch { hello.recheck() }
+    private fun recheck(hello: Hello): Boolean {
+        val recheck = scope.async { hello.recheck() }
         scheduler.runCurrent()
+        return recheck.getCompleted()
     }
 
     private companion object {

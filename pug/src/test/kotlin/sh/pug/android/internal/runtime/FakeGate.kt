@@ -14,20 +14,26 @@ internal class FakeGate(var open: Boolean = true) : Gate {
     var rechecks = 0
         private set
 
-    /** When set, every recheck that settles sets [open] to it. */
+    /** When set, every recheck that brings a fresh answer sets [open] to it. */
     var openAfterRecheck: Boolean? = null
 
+    /** While set, a recheck brings no fresh answer, as when the re-ask fails, and leaves [open] as it is. */
+    var recheckFails = false
+
     private var held: CompletableDeferred<Unit>? = null
+    private var destroyed = false
 
     override fun allows(pkg: String): Boolean {
         asked += pkg
         return open
     }
 
-    override suspend fun recheck() {
+    override suspend fun recheck(): Boolean {
         rechecks++
         held?.await()
+        if (destroyed || recheckFails) return false
         openAfterRecheck?.let { open = it }
+        return true
     }
 
     fun holdRechecks() {
@@ -39,9 +45,9 @@ internal class FakeGate(var open: Boolean = true) : Gate {
         held = null
     }
 
-    /** As Hello.destroy(): a recheck waiting returns with no answer, and from here on nothing runs. */
+    /** As Hello.destroy(): a recheck waiting returns with no fresh answer, and from here on nothing runs. */
     fun destroy() {
-        openAfterRecheck = null
+        destroyed = true
         open = false
         releaseRechecks()
     }

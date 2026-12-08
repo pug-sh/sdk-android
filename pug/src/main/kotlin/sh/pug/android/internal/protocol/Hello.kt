@@ -34,8 +34,11 @@ internal interface Gate {
     /** Whether the latest answer lets [pkg] run. */
     fun allows(pkg: String): Boolean
 
-    /** Asks now, or joins the ask in flight, and returns once it settles. Returns at once while paused or destroyed. */
-    suspend fun recheck()
+    /**
+     * Asks now, or joins the ask in flight, and returns once it settles: true when an answer landed meanwhile.
+     * Returns false at once while paused or destroyed.
+     */
+    suspend fun recheck(): Boolean
 }
 
 /**
@@ -56,6 +59,9 @@ internal class Hello(
     private val request = HelloRequest(SDK_NAME, SDK_VERSION, requires)
     private var answer: Answer? = null
     private var answeredAt = 0L
+
+    // Counts the answers landed, so that a recheck can tell whether the ask it waited for brought one.
+    private var answers = 0
     private var failures = 0
     private var inFlight: Job? = null
     private var timer: Job? = null
@@ -91,9 +97,11 @@ internal class Hello(
         return report(pkg)
     }
 
-    override suspend fun recheck() {
-        if (destroyed || paused) return
+    override suspend fun recheck(): Boolean {
+        if (destroyed || paused) return false
+        val before = answers
         (inFlight ?: ask()).join()
+        return answers != before
     }
 
     /** Asks at once while any package holds or no answer is known, unless paused or in flight. */
@@ -146,6 +154,7 @@ internal class Hello(
 
     private fun answered(answer: Answer) {
         failures = 0
+        answers++
         this.answer = answer
         answeredAt = clock.nowMillis()
         if (holdsAny()) schedule(jitter(FIVE_MINUTES_MS))

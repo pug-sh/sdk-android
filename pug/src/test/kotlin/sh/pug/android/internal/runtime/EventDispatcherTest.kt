@@ -640,6 +640,33 @@ class EventDispatcherTest {
     }
 
     @Test
+    fun `a batch answered unimplemented whose re-ask fails is kept`() {
+        val gate = FakeGate()
+        gate.recheckFails = true
+        transport.batchFailure = RpcCode.UNIMPLEMENTED
+        val dispatcher = dispatcher(maxWaitMs = 5_000, gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.advanceTimeBy(20_000)
+        scheduler.runCurrent()
+
+        // No fresh answer: the last one is what the unimplemented contradicted, so it drops nothing. The
+        // batch goes again on the failure backoff, never at once, and each failed re-ask lengthens it.
+        assertEquals(listOf(0L, 5_000, 15_000), transport.batchTimes)
+        assertEquals(3, gate.rechecks)
+        assertEquals(events(0 until 3), stored())
+        assertEquals(3, dispatcher.undelivered)
+        assertEquals(emptyList(), logger.errors)
+        assertEquals(
+            listOf(
+                "Sending 3 events failed (unimplemented: scripted); retrying in 5000 ms. Until a send succeeds, " +
+                    "failures are logged at debug level",
+            ),
+            logger.warnings,
+        )
+    }
+
+    @Test
     fun `an immediate event answered unimplemented joins the queue when the re-ask holds events`() {
         val gate = FakeGate()
         gate.openAfterRecheck = false
@@ -686,7 +713,8 @@ class EventDispatcherTest {
         events(0 until 3).forEach(dispatcher::enqueue)
         scheduler.runCurrent()
         assertEquals(1, gate.rechecks)
-        // No answer, destroyed: a hold, never the drop that a running answer takes.
+        // Destroyed, the re-ask brings no fresh answer: the batch is kept, never dropped, and the destroyed
+        // gate holds its retry.
         gate.destroy()
         scheduler.advanceTimeBy(HOUR)
         scheduler.runCurrent()

@@ -705,5 +705,5 @@ internal class Client(
 private object OpenGate : Gate {
     override fun allows(pkg: String): Boolean = true
 
-    override suspend fun recheck() = Unit
+    override suspend fun recheck(): Boolean = true
 }

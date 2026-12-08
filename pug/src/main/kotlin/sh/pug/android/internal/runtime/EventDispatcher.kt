@@ -196,12 +196,17 @@ internal class EventDispatcher(
     // holds them instead.
     private suspend fun failed(failure: TransportException, events: List<Event>, generationAtSend: Int): Outcome {
         if (!failure.isPermanent) return Outcome.Retry(failure)
-        recovered()
         if (failure.code == RpcCode.UNIMPLEMENTED) {
-            gate.recheck()
+            val fresh = gate.recheck()
             // Purged or disposed during the re-ask: nothing is left to keep, or to report dropped.
             if (disposed || generation != generationAtSend) return Outcome.Settled
+            // With no fresh answer, the last one is what this call just contradicted, so it decides nothing:
+            // the events go again on the backoff, never at once, and the backoff goes on growing.
+            if (!fresh) return Outcome.Retry(failure)
+            recovered()
             if (!gate.allows(EVENTS)) return Outcome.Held
+        } else {
+            recovered()
         }
         logger.error("${eventCount(events.size)} dropped: rejected by the server (${failure.detail})", failure)
         return Outcome.Settled

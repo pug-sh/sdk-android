@@ -24,5 +24,6 @@ sh.pug.android.internal.protocol.Hello$Verdict$Runs
 sh.pug.android.internal.protocol.Hello$Verdict$Waiting
 sh.pug.android.internal.protocol.Hello$Verdict
 sh.pug.android.internal.protocol.Hello$ask$1
+sh.pug.android.internal.protocol.Hello$recheck$1
 sh.pug.android.internal.protocol.Hello$schedule$1
 sh.pug.android.internal.protocol.Hello
