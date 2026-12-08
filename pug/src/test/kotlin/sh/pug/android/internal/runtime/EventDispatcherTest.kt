@@ -19,6 +19,8 @@ import org.json.JSONArray
 import sh.pug.android.MemoryStorage
 import sh.pug.android.internal.FixedRandom
 import sh.pug.android.internal.RecordingLogger
+import sh.pug.android.internal.protocol.EVENTS
+import sh.pug.android.internal.protocol.Gate
 import sh.pug.android.internal.queue.EventJson
 import sh.pug.android.internal.queue.EventQueue
 import sh.pug.android.internal.transport.RpcCode
@@ -492,7 +494,234 @@ class EventDispatcherTest {
         assertEquals(3, dispatcher.undelivered)
     }
 
-    private fun dispatcher(maxSize: Int = 3, maxWaitMs: Long = 5_000, random: Random = FixedRandom()) = EventDispatcher(
+    @Test
+    fun `held events are kept and nothing is sent`() {
+        val dispatcher = dispatcher(gate = FakeGate(open = false))
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(events(0 until 3), stored())
+    }
+
+    @Test
+    fun `a held immediate event joins the queue`() {
+        val dispatcher = dispatcher(gate = FakeGate(open = false))
+
+        dispatcher.sendNow(event(0))
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(listOf(event(0)), stored())
+    }
+
+    @Test
+    fun `the batch timer finds events held and starts no timer of its own`() {
+        val gate = FakeGate()
+        val dispatcher = dispatcher(gate = gate)
+
+        dispatcher.enqueue(event(0))
+        gate.open = false
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+        val consulted = gate.asked.size
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(consulted, gate.asked.size)
+        assertEquals(listOf(event(0)), stored())
+    }
+
+    @Test
+    fun `flush and drain while held send nothing and keep the queue`() {
+        val dispatcher = dispatcher(gate = FakeGate(open = false))
+
+        events(0 until 2).forEach(dispatcher::enqueue)
+        dispatcher.flush()
+        val drain = dispatcher.drain()
+        scheduler.runCurrent()
+
+        assertTrue(drain.isCompleted)
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(events(0 until 2), stored())
+    }
+
+    @Test
+    fun `once the gate lets events run, flush sends the queue`() {
+        val gate = FakeGate(open = false)
+        val dispatcher = dispatcher(gate = gate)
+
+        events(0 until 2).forEach(dispatcher::enqueue)
+        gate.open = true
+        // No timer started while events held: the flush that follows the gate's change sends them.
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(emptyList(), transport.batches)
+        dispatcher.flush()
+        scheduler.runCurrent()
+
+        assertEquals(listOf(events(0 until 2)), transport.batches)
+        assertNull(storage.getString(KEY))
+    }
+
+    @Test
+    fun `restored events start no timer while held`() {
+        EventQueue(storage, KEY, logger.safe(), maxQueueSize = 100).push(event(0))
+        val gate = FakeGate(open = false)
+        val dispatcher = dispatcher(gate = gate)
+
+        dispatcher.start()
+        gate.open = true
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(listOf(event(0)), stored())
+    }
+
+    @Test
+    fun `a batch held after a failed send goes out at the next flush once events run`() {
+        val gate = FakeGate()
+        gate.openAfterRecheck = false
+        transport.failNextBatch(RpcCode.UNAVAILABLE)
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(maxWaitMs = 5_000, gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        // The retry is answered unimplemented, and the re-ask holds events: the server answered, so the
+        // backoff is over.
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+        assertEquals(2, transport.batches.size)
+        gate.open = true
+        dispatcher.flush()
+        scheduler.runCurrent()
+
+        assertEquals(3, transport.batches.size)
+        assertNull(storage.getString(KEY))
+    }
+
+    @Test
+    fun `a batch answered unimplemented is kept when the re-ask holds events`() {
+        val gate = FakeGate()
+        gate.openAfterRecheck = false
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(1, transport.batches.size)
+        assertEquals(1, gate.rechecks)
+        assertEquals(events(0 until 3), stored())
+        assertEquals(3, dispatcher.undelivered)
+        // The gate logs the hold; the dispatcher adds nothing.
+        assertEquals(emptyList(), logger.errors + logger.warnings)
+    }
+
+    @Test
+    fun `a batch answered unimplemented while events still run is dropped, as before`() {
+        val gate = FakeGate()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.advanceUntilIdle()
+
+        assertEquals(1, transport.batches.size)
+        assertEquals(1, gate.rechecks)
+        assertNull(storage.getString(KEY))
+        assertEquals(listOf("3 events dropped: rejected by the server (unimplemented: scripted)"), logger.errors)
+    }
+
+    @Test
+    fun `an immediate event answered unimplemented joins the queue when the re-ask holds events`() {
+        val gate = FakeGate()
+        gate.openAfterRecheck = false
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(gate = gate)
+
+        dispatcher.sendNow(event(0))
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(1, transport.batches.size)
+        assertEquals(listOf(event(0)), stored())
+        assertEquals(emptyList(), logger.errors + logger.warnings)
+    }
+
+    @Test
+    fun `a purge during the re-ask leaves nothing behind`() {
+        val gate = FakeGate()
+        gate.holdRechecks()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.runCurrent()
+        assertEquals(1, gate.rechecks)
+        assertEquals(3, dispatcher.clear())
+        gate.releaseRechecks()
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(KEY))
+        assertEquals(0, dispatcher.undelivered)
+        // Events still run, yet the purged batch is not reported dropped a second time.
+        assertEquals(emptyList(), logger.errors)
+    }
+
+    @Test
+    fun `destroy during the re-ask of a batch answered unimplemented keeps the batch`() {
+        val gate = FakeGate()
+        gate.holdRechecks()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.runCurrent()
+        assertEquals(1, gate.rechecks)
+        // No answer, destroyed: a hold, never the drop that a running answer takes.
+        gate.destroy()
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(1, transport.batches.size)
+        assertEquals(events(0 until 3), stored())
+        assertEquals(3, dispatcher.undelivered)
+        assertEquals(emptyList(), logger.errors)
+    }
+
+    @Test
+    fun `the gate is not consulted while the queue is empty`() {
+        val gate = FakeGate()
+        val dispatcher = dispatcher(gate = gate)
+
+        dispatcher.start()
+        dispatcher.flush()
+        dispatcher.drain()
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(emptyList(), gate.asked)
+
+        // Three enqueues and the send's check; the empty queue after it asks nothing.
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(List(4) { EVENTS }, gate.asked)
+    }
+
+    private fun dispatcher(
+        maxSize: Int = 3,
+        maxWaitMs: Long = 5_000,
+        random: Random = FixedRandom(),
+        gate: Gate = FakeGate(),
+    ) = EventDispatcher(
         EventQueue(storage, KEY, logger.safe(), maxQueueSize = 100),
         transport,
         logger.safe(),
@@ -500,6 +729,7 @@ class EventDispatcherTest {
         maxSize,
         maxWaitMs,
         random,
+        gate,
     )
 
     private fun stored(): List<Event> {
@@ -522,5 +752,6 @@ class EventDispatcherTest {
     private companion object {
         const val KEY = "__pug_proj_1_queue__"
         const val MINUTE = 60_000L
+        const val HOUR = 60 * MINUTE
     }
 }

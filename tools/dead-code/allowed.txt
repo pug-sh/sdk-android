@@ -3,7 +3,6 @@
 sh.pug.android.Options: public final boolean getDebug$pug()
 sh.pug.android.Options: public final sh.pug.android.Logger getLogger$pug()
 sh.pug.android.internal.storage.StorageKeys: public final java.util.List getAll()
-sh.pug.android.internal.transport.TransportException: public final sh.pug.android.internal.transport.RpcCode getCode()
 sh.pug.android.internal.wire.ProtoWriter: public final int getSize()
 # Until the client asks the server's Hello, only tests reach these.
 sh.pug.android.internal.transport.HttpTransport$hello$1
@@ -14,11 +13,9 @@ sh.pug.android.internal.wire.HelloResponse
 sh.pug.android.internal.wire.ProtocolPackage
 sh.pug.android.internal.wire.Wire: public final sh.pug.android.internal.wire.HelloResponse decodeHelloResponse(byte[])
 sh.pug.android.internal.wire.Wire: public final byte[] encodeHelloRequest(sh.pug.android.internal.wire.HelloRequest)
-sh.pug.android.internal.protocol.PackagesKt: public static final java.lang.String getEVENTS()
 sh.pug.android.internal.protocol.PackagesKt: public static final java.lang.String getPROFILES()
 sh.pug.android.internal.protocol.RequiresKt: public static final java.util.Map getREQUIRES()
 sh.pug.android.internal.logging.SafeLogger: public final void info(java.lang.String)
-sh.pug.android.internal.protocol.Gate
 sh.pug.android.internal.protocol.Hello$Answer$NoHello
 sh.pug.android.internal.protocol.Hello$Answer$Packages
 sh.pug.android.internal.protocol.Hello$Answer

@@ -38,6 +38,7 @@ import sh.pug.android.internal.logging.SafeLogger
 import sh.pug.android.internal.platform.AutoProperties
 import sh.pug.android.internal.platform.LifecycleObserver
 import sh.pug.android.internal.platform.Platform
+import sh.pug.android.internal.protocol.Gate
 import sh.pug.android.internal.queue.EventQueue
 import sh.pug.android.internal.storage.FileStorage
 import sh.pug.android.internal.storage.SafeStorage
@@ -460,6 +461,7 @@ internal class Client(
                 options.batchMaxSize,
                 options.batchMaxWaitMs,
                 random,
+                OpenGate,
             )
         consent.enforceAtInit()
         // Dated at init: the launch's app_open was dated on the main thread, and may precede this.
@@ -697,4 +699,11 @@ internal class Client(
             identity.clear()
         }
     }
+}
+
+// Every package runs until the client asks the server's Hello.
+private object OpenGate : Gate {
+    override fun allows(pkg: String): Boolean = true
+
+    override suspend fun recheck() = Unit
 }

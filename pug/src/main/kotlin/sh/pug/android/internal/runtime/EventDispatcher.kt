@@ -8,7 +8,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import sh.pug.android.internal.event.MAX_BATCH_BYTES
 import sh.pug.android.internal.logging.SafeLogger
+import sh.pug.android.internal.protocol.EVENTS
+import sh.pug.android.internal.protocol.Gate
 import sh.pug.android.internal.queue.EventQueue
+import sh.pug.android.internal.transport.RpcCode
 import sh.pug.android.internal.transport.Transport
 import sh.pug.android.internal.transport.TransportException
 import sh.pug.android.internal.wire.BatchCreateResponse
@@ -24,7 +27,9 @@ private const val MAX_INVALID_REPORTED = 3
  * Delivers queued events: a batch goes out once [maxSize] are pending, [maxWaitMs] after the first of
  * them, or on request, and only one batch is in flight at a time. A transient failure returns the
  * batch to the queue and retries with exponential backoff, during which size triggers
- * wait for the retry; a permanent one drops it. Confined to the SDK worker, like the queue it drives.
+ * wait for the retry; a permanent one drops it. While [gate] holds events, nothing is sent and no
+ * timer starts: they stay queued until a flush finds them allowed. Confined to the SDK worker, like
+ * the queue it drives.
  */
 internal class EventDispatcher(
     private val queue: EventQueue,
@@ -34,6 +39,7 @@ internal class EventDispatcher(
     private val maxSize: Int,
     private val maxWaitMs: Long,
     private val random: Random,
+    private val gate: Gate,
 ) {
     private var sender: Job? = null
     private var draining = false
@@ -51,30 +57,35 @@ internal class EventDispatcher(
     /** Events not yet delivered, a batch in flight included. */
     val undelivered: Int get() = queue.totalSize
 
-    /** Events restored from storage go out [maxWaitMs] after start, like new ones. */
+    /** Events restored from storage go out [maxWaitMs] after start, like new ones, unless events hold. */
     fun start() {
-        if (queue.size > 0) schedule(maxWaitMs)
+        if (queue.size > 0 && gate.allows(EVENTS)) schedule(maxWaitMs)
     }
 
     fun enqueue(event: Event) {
         queue.push(event)
+        if (!gate.allows(EVENTS)) return
         if (queue.size >= maxSize && failures == 0) send() else schedule(maxWaitMs)
     }
 
-    /** Sends [event] on its own right away. It joins the queue only if that fails transiently. */
+    /** Sends [event] on its own right away. It joins the queue if events hold, or if the send fails transiently. */
     fun sendNow(event: Event) {
+        if (!gate.allows(EVENTS)) {
+            queue.push(event)
+            return
+        }
         val generationAtSend = generation
         sendingNow.add(event)
         scope.launch {
-            val failure =
+            val outcome =
                 try {
-                    deliver(listOf(event))
+                    deliver(listOf(event), generationAtSend)
                 } finally {
                     sendingNow.remove(event)
                 }
-            if (failure == null || disposed || generation != generationAtSend) return@launch
+            if (outcome == Outcome.Settled || disposed || generation != generationAtSend) return@launch
             queue.push(event)
-            retryLater(failure, events = 1)
+            if (outcome is Outcome.Retry) retryLater(outcome.failure, events = 1)
         }
     }
 
@@ -123,18 +134,29 @@ internal class EventDispatcher(
     private suspend fun sendBatches() {
         try {
             while (true) {
+                // Held, nothing is sent and no timer starts. Consulted only with events to send, so an app
+                // that sends nothing never logs a hold.
+                if (queue.size > 0 && !gate.allows(EVENTS)) return
                 val batch = queue.lock(maxSize, MAX_BATCH_BYTES) ?: break
                 val generationAtSend = generation
-                val failure = deliver(batch.events)
+                val outcome = deliver(batch.events, generationAtSend)
                 if (disposed) return
                 // Purged while in flight: there is nothing to put back or to back off for.
                 if (generation != generationAtSend) continue
-                if (failure != null) {
-                    queue.rollback(batch)
-                    retryLater(failure, batch.events.size)
-                    return
+                when (outcome) {
+                    Outcome.Settled -> queue.commit(batch)
+
+                    Outcome.Held -> {
+                        queue.rollback(batch)
+                        return
+                    }
+
+                    is Outcome.Retry -> {
+                        queue.rollback(batch)
+                        retryLater(outcome.failure, batch.events.size)
+                        return
+                    }
                 }
-                queue.commit(batch)
                 if (!draining && queue.size < maxSize) break
             }
             if (queue.size > 0) schedule(maxWaitMs)
@@ -143,28 +165,19 @@ internal class EventDispatcher(
         }
     }
 
-    /**
-     * Sends [events] and logs the outcome. Returns the failure when they should be sent again, or null
-     * once they were delivered or rejected for good.
-     */
-    private suspend fun deliver(events: List<Event>): TransportException? {
+    /** Sends [events] and logs the outcome. */
+    private suspend fun deliver(events: List<Event>, generationAtSend: Int): Outcome {
         val response =
             try {
                 transport.sendBatch(events)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: TransportException) {
-                if (!e.isPermanent) return e
-                recovered()
-                logger.error(
-                    "${eventCount(events.size)} dropped: rejected by the server (${e.detail})",
-                    e,
-                )
-                return null
+                return failed(e, events, generationAtSend)
             } catch (t: Throwable) {
                 // A bug rather than the network, so a retry would fail the same way.
                 logger.error("${eventCount(events.size)} dropped: the send failed unexpectedly", t)
-                return null
+                return Outcome.Settled
             }
         recovered()
         when {
@@ -176,7 +189,22 @@ internal class EventDispatcher(
             response.accepted < events.size -> warnPartiallyAccepted(response, events)
         }
         if (logger.isDebugEnabled) logger.debug("Sent ${eventCount(events.size)}")
-        return null
+        return Outcome.Settled
+    }
+
+    // Unimplemented asks the gate again before anything is dropped: a server that stopped serving events
+    // holds them instead.
+    private suspend fun failed(failure: TransportException, events: List<Event>, generationAtSend: Int): Outcome {
+        if (!failure.isPermanent) return Outcome.Retry(failure)
+        recovered()
+        if (failure.code == RpcCode.UNIMPLEMENTED) {
+            gate.recheck()
+            // Purged or disposed during the re-ask: nothing is left to keep, or to report dropped.
+            if (disposed || generation != generationAtSend) return Outcome.Settled
+            if (!gate.allows(EVENTS)) return Outcome.Held
+        }
+        logger.error("${eventCount(events.size)} dropped: rejected by the server (${failure.detail})", failure)
+        return Outcome.Settled
     }
 
     // The batch is not sent again, so this warning is the only trace of the events the server dropped.
@@ -254,6 +282,15 @@ internal class EventDispatcher(
     private fun cancelTimer() {
         timer?.cancel()
         timer = null
+    }
+
+    // What became of a send: settled (delivered, dropped, or purged meanwhile), held by the gate, or to retry.
+    private sealed interface Outcome {
+        data object Settled : Outcome
+
+        data object Held : Outcome
+
+        class Retry(val failure: TransportException) : Outcome
     }
 }
 
