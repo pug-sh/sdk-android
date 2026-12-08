@@ -28,8 +28,9 @@ private const val MAX_INVALID_REPORTED = 3
  * them, or on request, and only one batch is in flight at a time. A transient failure returns the
  * batch to the queue and retries with exponential backoff, during which size triggers
  * wait for the retry; a permanent one drops it. While [gate] holds events, nothing is sent and no
- * timer starts: they stay queued until a flush finds them allowed. Confined to the SDK worker, like
- * the queue it drives.
+ * timer starts: they stay queued until a flush finds them allowed. A batch answered unimplemented
+ * whose re-ask brings no fresh answer parks the same way, ahead of the events behind it, until
+ * [gateChanged] or a drain. Confined to the SDK worker, like the queue it drives.
  */
 internal class EventDispatcher(
     private val queue: EventQueue,
@@ -45,6 +46,14 @@ internal class EventDispatcher(
     private var draining = false
     private var timer: Job? = null
     private var failures = 0
+
+    // Set when a re-ask brings no fresh answer: nothing is sent and no timer starts until the gate settles
+    // again or a drain. A purge clears it, leaving nothing to wait for.
+    private var parked = false
+
+    // Set by the first failed send in a row, whose warning says the rest go to debug; cleared once the
+    // server answers.
+    private var warned = false
 
     // Immediate events awaiting their send, which teardown puts back in the queue should it stop waiting.
     private val sendingNow = ArrayList<Event>()
@@ -64,13 +73,16 @@ internal class EventDispatcher(
 
     fun enqueue(event: Event) {
         queue.push(event)
-        if (!gate.allows(EVENTS)) return
+        if (parked || !gate.allows(EVENTS)) return
         if (queue.size >= maxSize && failures == 0) send() else schedule(maxWaitMs)
     }
 
-    /** Sends [event] on its own right away. It joins the queue if events hold, or if the send fails transiently. */
+    /**
+     * Sends [event] on its own right away. It joins the queue if events hold or a batch is parked, or if
+     * the send fails transiently.
+     */
     fun sendNow(event: Event) {
-        if (!gate.allows(EVENTS)) {
+        if (parked || !gate.allows(EVENTS)) {
             queue.push(event)
             return
         }
@@ -85,7 +97,11 @@ internal class EventDispatcher(
                 }
             if (outcome == Outcome.Settled || disposed || generation != generationAtSend) return@launch
             queue.push(event)
-            if (outcome is Outcome.Retry) retryLater(outcome.failure, events = 1)
+            when (outcome) {
+                is Outcome.Retry -> retryLater(outcome.failure, events = 1)
+                is Outcome.Parked -> park(outcome.failure, events = 1)
+                Outcome.Held, Outcome.Settled -> Unit
+            }
         }
     }
 
@@ -94,15 +110,30 @@ internal class EventDispatcher(
         if (failures == 0) send()
     }
 
-    /** Sends every pending event, backoff or not. The job ends once the queue is empty or a send fails. */
+    /** The gate settled, answered or not: a parked batch goes again now, whatever failures are counted. */
+    fun gateChanged() {
+        if (parked) {
+            parked = false
+            send()
+        } else {
+            flush()
+        }
+    }
+
+    /**
+     * Sends every pending event now, through a backoff or a parked batch. The job ends once the queue is
+     * empty or a send fails.
+     */
     fun drain(): Job {
         draining = true
+        parked = false
         return send()
     }
 
     /** Drops every event, a batch in flight included, and returns how many there were. */
     fun clear(): Int {
         generation++
+        parked = false
         cancelTimer()
         sendingNow.clear()
         return queue.clear()
@@ -134,9 +165,9 @@ internal class EventDispatcher(
     private suspend fun sendBatches() {
         try {
             while (true) {
-                // Held, nothing is sent and no timer starts. Consulted only with events to send, so an app
-                // that sends nothing never logs a hold.
-                if (queue.size > 0 && !gate.allows(EVENTS)) return
+                // Held or parked, nothing is sent and no timer starts. The gate is consulted only with events
+                // to send, so an app that sends nothing never logs a hold.
+                if (queue.size > 0 && (parked || !gate.allows(EVENTS))) return
                 val batch = queue.lock(maxSize, MAX_BATCH_BYTES) ?: break
                 val generationAtSend = generation
                 val outcome = deliver(batch.events, generationAtSend)
@@ -154,6 +185,12 @@ internal class EventDispatcher(
                     is Outcome.Retry -> {
                         queue.rollback(batch)
                         retryLater(outcome.failure, batch.events.size)
+                        return
+                    }
+
+                    is Outcome.Parked -> {
+                        queue.rollback(batch)
+                        park(outcome.failure, batch.events.size)
                         return
                     }
                 }
@@ -201,8 +238,8 @@ internal class EventDispatcher(
             // Purged or disposed during the re-ask: nothing is left to keep, or to report dropped.
             if (disposed || generation != generationAtSend) return Outcome.Settled
             // With no fresh answer, the last one is what this call just contradicted, so it decides nothing:
-            // the events go again on the backoff, never at once, and the backoff goes on growing.
-            if (!fresh) return Outcome.Retry(failure)
+            // the events wait for the gate to settle again, on its failure backoff, never going at once.
+            if (!fresh) return Outcome.Parked(failure)
             recovered()
             if (!gate.allows(EVENTS)) return Outcome.Held
         } else {
@@ -237,25 +274,43 @@ internal class EventDispatcher(
     private fun retryLater(failure: TransportException, events: Int) {
         failures++
         cancelTimer()
-        val reason = "Sending ${eventCount(events)} failed (${failure.detail})"
         if (closed) {
-            logger.warn("$reason; kept in the queue", failure)
+            keptInQueue(failure, events)
             return
         }
         val delayMs = retryDelayMs()
-        if (failures == 1) {
-            logger.warn(
-                "$reason; retrying in $delayMs ms. Until a send succeeds, failures are logged at debug level",
-                failure,
-            )
-        } else {
-            logger.debug("$reason; retrying in $delayMs ms")
-        }
+        reportFailure(failure, events, "retrying in $delayMs ms")
         schedule(delayMs)
+    }
+
+    private fun park(failure: TransportException, events: Int) {
+        parked = true
+        cancelTimer()
+        if (closed) {
+            keptInQueue(failure, events)
+        } else {
+            reportFailure(failure, events, "retrying once Hello is asked again")
+        }
+    }
+
+    private fun keptInQueue(failure: TransportException, events: Int) {
+        logger.warn("Sending ${eventCount(events)} failed (${failure.detail}); kept in the queue", failure)
+    }
+
+    // Only the first failure in a row is a warning, so that an outage logs one.
+    private fun reportFailure(failure: TransportException, events: Int, next: String) {
+        val reason = "Sending ${eventCount(events)} failed (${failure.detail}); $next"
+        if (warned) {
+            logger.debug(reason)
+        } else {
+            warned = true
+            logger.warn("$reason. Until a send succeeds, failures are logged at debug level", failure)
+        }
     }
 
     // The server answered, so a retry timer waiting out a failing server has nothing left to wait for.
     private fun recovered() {
+        warned = false
         if (failures == 0) return
         failures = 0
         if (timer?.isActive == true) {
@@ -289,13 +344,16 @@ internal class EventDispatcher(
         timer = null
     }
 
-    // What became of a send: settled (delivered, dropped, or purged meanwhile), held by the gate, or to retry.
+    // What became of a send: settled (delivered, dropped, or purged meanwhile), held by the gate, to retry,
+    // or parked until the gate settles again.
     private sealed interface Outcome {
         data object Settled : Outcome
 
         data object Held : Outcome
 
         class Retry(val failure: TransportException) : Outcome
+
+        class Parked(val failure: TransportException) : Outcome
     }
 }
 

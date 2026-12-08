@@ -710,9 +710,10 @@ internal class Client(
         return true
     }
 
-    // Hello settled, answered or not: queued events go if they may, and so does a kept identify.
+    // Hello settled, answered or not: queued events go if they may, a parked batch with them, and so does a
+    // kept identify.
     private fun helloChanged() {
-        dispatcher.flush()
+        dispatcher.gateChanged()
         val kept = keptIdentify ?: return
         if (!hello.allows(PROFILES)) return
         keptIdentify = null

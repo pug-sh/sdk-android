@@ -640,30 +640,109 @@ class EventDispatcherTest {
     }
 
     @Test
-    fun `a batch answered unimplemented whose re-ask fails is kept`() {
+    fun `a batch whose re-ask brings no fresh answer waits for the gate to settle`() {
         val gate = FakeGate()
         gate.recheckFails = true
         transport.batchFailure = RpcCode.UNIMPLEMENTED
         val dispatcher = dispatcher(maxWaitMs = 5_000, gate = gate)
 
         events(0 until 3).forEach(dispatcher::enqueue)
-        scheduler.advanceTimeBy(20_000)
+        scheduler.runCurrent()
+        // No fresh answer: the last one is what the unimplemented contradicted, so it drops nothing. The
+        // batch starts no timer, and neither newer events, their size nor a flush wakes it.
+        events(3 until 6).forEach(dispatcher::enqueue)
+        dispatcher.flush()
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(listOf(0L), transport.batchTimes)
+        dispatcher.gateChanged()
         scheduler.runCurrent()
 
-        // No fresh answer: the last one is what the unimplemented contradicted, so it drops nothing. The
-        // batch goes again on the failure backoff, never at once, and each failed re-ask lengthens it.
-        assertEquals(listOf(0L, 5_000, 15_000), transport.batchTimes)
-        assertEquals(3, gate.rechecks)
-        assertEquals(events(0 until 3), stored())
-        assertEquals(3, dispatcher.undelivered)
+        // Only the gate wakes it, and it goes first, ahead of the newer events.
+        assertEquals(listOf(0L, HOUR), transport.batchTimes)
+        assertEquals(events(0 until 3), transport.batches[1])
+        assertEquals(2, gate.rechecks)
+        assertEquals(events(0 until 6), stored())
         assertEquals(emptyList(), logger.errors)
         assertEquals(
             listOf(
-                "Sending 3 events failed (unimplemented: scripted); retrying in 5000 ms. Until a send succeeds, " +
-                    "failures are logged at debug level",
+                "Sending 3 events failed (unimplemented: scripted); retrying once Hello is asked again. " +
+                    "Until a send succeeds, failures are logged at debug level",
             ),
             logger.warnings,
         )
+    }
+
+    @Test
+    fun `a drain sends a parked batch`() {
+        val gate = FakeGate()
+        gate.recheckFails = true
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.runCurrent()
+        dispatcher.drain()
+        scheduler.runCurrent()
+
+        assertEquals(listOf(events(0 until 3), events(0 until 3)), transport.batches)
+        assertEquals(0, dispatcher.undelivered)
+    }
+
+    @Test
+    fun `a purge lets go of a parked batch`() {
+        val gate = FakeGate()
+        gate.recheckFails = true
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(maxWaitMs = 5_000, gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.runCurrent()
+        assertEquals(3, dispatcher.clear())
+        dispatcher.enqueue(event(3))
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        // Nothing is left parked: the next event goes on the usual timer.
+        assertEquals(listOf(events(0 until 3), listOf(event(3))), transport.batches)
+    }
+
+    @Test
+    fun `an immediate event whose re-ask brings no fresh answer waits with the queue`() {
+        val gate = FakeGate()
+        gate.recheckFails = true
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(gate = gate)
+
+        dispatcher.sendNow(event(0))
+        scheduler.runCurrent()
+        dispatcher.sendNow(event(1))
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(listOf(listOf(event(0))), transport.batches)
+        dispatcher.gateChanged()
+        scheduler.runCurrent()
+
+        assertEquals(listOf(listOf(event(0)), listOf(event(0), event(1))), transport.batches)
+    }
+
+    @Test
+    fun `a parked batch goes at the gate's next settle even while failures are counted`() {
+        val gate = FakeGate()
+        gate.recheckFails = true
+        transport.failNextBatch(RpcCode.UNAVAILABLE)
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        val dispatcher = dispatcher(maxWaitMs = 5_000, gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+        // The retry at 5 s was answered unimplemented, and its re-ask brought nothing, so it parked.
+        dispatcher.gateChanged()
+        scheduler.runCurrent()
+
+        assertEquals(listOf(0L, 5_000, 5_000), transport.batchTimes)
+        assertEquals(0, dispatcher.undelivered)
     }
 
     @Test

@@ -997,6 +997,31 @@ class ClientTest {
     }
 
     @Test
+    fun `a batch answered unimplemented whose re-ask fails is kept`() {
+        val client = client { batchMaxSize = 1 }
+        scheduler.runCurrent()
+        transport.batchFailure = RpcCode.UNIMPLEMENTED
+        repeat(7) { transport.failNextHello(RpcCode.UNAVAILABLE) }
+
+        client.track("a", null, null)
+        scheduler.advanceTimeBy(105_000)
+        scheduler.runCurrent()
+
+        // The batch goes again each time Hello settles, never at once. Each round counts two failed asks,
+        // the scheduled one and the immediate re-ask, so the gaps grow fourfold: 5 s, 20 s, 80 s.
+        assertEquals(listOf(0L, 5_000, 25_000, 105_000), transport.batchTimes)
+        assertEquals(listOf("a"), stored().map { it.kind })
+        assertEquals(emptyList(), logger.errors)
+        assertEquals(
+            listOf(
+                "Sending 1 event failed (unimplemented: scripted); retrying once Hello is asked again. " +
+                    "Until a send succeeds, failures are logged at debug level",
+            ),
+            logger.warnings,
+        )
+    }
+
+    @Test
     fun `a batch answered unimplemented while destroy drains is kept for the next launch`() {
         val client = client()
         scheduler.runCurrent()
