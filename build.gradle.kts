@@ -32,7 +32,8 @@ dependencies {
     detektCli(libs.detekt.cli)
 }
 
-val detektSources = listOf("pug/src", "sample/src", "tools/abi-dump/src", "tools/gen-track/src")
+val detektSources =
+    listOf("pug/src", "sample/src", "tools/abi-dump/src", "tools/gen-track/src", "tools/gen-protocol/src")
 val detektConfig = layout.projectDirectory.file("detekt.yml")
 val detektReport = layout.buildDirectory.file("reports/detekt.txt")
 
