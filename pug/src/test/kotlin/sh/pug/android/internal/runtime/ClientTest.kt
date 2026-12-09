@@ -853,6 +853,25 @@ class ClientTest {
     }
 
     @Test
+    fun `a kept identify goes once, however often Hello settles after`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+        assertEquals(1, transport.identifies.size)
+
+        // An hour on, the next event refreshes the answer, and Hello settles again.
+        scheduler.advanceTimeBy(HOUR)
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        assertEquals(3, transport.helloRequests.size)
+        assertEquals(1, transport.identifies.size)
+    }
+
+    @Test
     fun `reset drops a kept identify`() {
         transport.answerNextHello(identifyHolds())
         val client = client()
@@ -883,6 +902,21 @@ class ClientTest {
         assertTrue(
             "identify() was dropped: tracking consent was denied while it waited for the server" in logger.debugs,
         )
+    }
+
+    @Test
+    fun `an identify answered unimplemented while identify still runs fails, as before`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+
+        // The re-ask finds identify still served: the server refused this call.
+        assertEquals(2, transport.helloRequests.size)
+        assertEquals(listOf("identify() failed (unimplemented: scripted)"), logger.errors)
+        assertNull(storage.getString(keys.externalId))
     }
 
     @Test
