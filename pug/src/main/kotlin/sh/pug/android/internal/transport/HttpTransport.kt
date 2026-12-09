@@ -47,7 +47,7 @@ internal class HttpTransport(
         val body = encode { Wire.encodeBatchCreateRequest(events) }
         val response = unary(BATCH_CREATE_PATH, body, batchTimeoutMillis)
         return try {
-            Wire.decodeBatchCreateResponse(response)
+            Wire.decodeBatchCreateResponse(response.body)
         } catch (e: ProtoDecodeException) {
             null
         }
@@ -59,12 +59,16 @@ internal class HttpTransport(
     }
 
     // Hello is a public RPC, so it goes without the key. Unlike an acknowledgement, an answer that can't
-    // be decoded is no answer: retry it.
+    // be read whole is no answer: retry it. A cut one would decode as a shorter list, and a package
+    // missing from it would read as one to hold.
     override suspend fun hello(request: HelloRequest): HelloResponse {
         val body = encode { Wire.encodeHelloRequest(request) }
         val response = unary(HELLO_PATH, body, batchTimeoutMillis, withApiKey = false)
+        if (response.isCut) {
+            throw TransportException(RpcCode.UNAVAILABLE, "the server's Hello answer was cut off at the size cap")
+        }
         return try {
-            Wire.decodeHelloResponse(response)
+            Wire.decodeHelloResponse(response.body)
         } catch (e: ProtoDecodeException) {
             throw TransportException(RpcCode.UNAVAILABLE, "could not decode the server's Hello answer", e)
         }
@@ -82,7 +86,7 @@ internal class HttpTransport(
         body: ByteArray,
         timeoutMillis: Long,
         withApiKey: Boolean = true,
-    ): ByteArray {
+    ): RawResponse {
         val connection = open(path, body.size, timeoutMillis, withApiKey)
         val deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
         val response =
@@ -100,7 +104,7 @@ internal class HttpTransport(
                 "expected a protobuf response but got content-type \"${response.contentType}\"",
             )
         }
-        return response.body
+        return response
     }
 
     private fun open(path: String, contentLength: Int, timeoutMillis: Long, withApiKey: Boolean): HttpURLConnection {
@@ -161,8 +165,10 @@ internal class HttpTransport(
         val success = status in 200..299
         val stream = if (success) connection.inputStream else connection.errorStream
         val limit = if (success && isProtobuf(contentType)) MAX_RESPONSE_BYTES else MAX_ERROR_BYTES
-        val bytes = stream?.use { it.readUpTo(limit, deadlineNanos) } ?: ByteArray(0)
-        RawResponse(status, contentType, bytes)
+        // A byte past the limit tells a body that ends there from one cut off.
+        val bytes = stream?.use { it.readUpTo(limit + 1, deadlineNanos) } ?: ByteArray(0)
+        val isCut = bytes.size > limit
+        RawResponse(status, contentType, if (isCut) bytes.copyOf(limit) else bytes, isCut)
     } catch (e: Exception) {
         connection.disconnect()
         throw when (e) {
@@ -203,7 +209,7 @@ internal class HttpTransport(
     private fun isProtobuf(contentType: String): Boolean =
         contentType.isEmpty() || contentType.contains("proto", ignoreCase = true)
 
-    private class RawResponse(val status: Int, val contentType: String, val body: ByteArray)
+    private class RawResponse(val status: Int, val contentType: String, val body: ByteArray, val isCut: Boolean)
 
     internal companion object {
         // Packages.kt reads each path's package from these.
@@ -214,7 +220,7 @@ internal class HttpTransport(
 
         // A BatchCreate answer lists each event the server dropped as invalid with up to 11 violations,
         // which may quote a property key: about a megabyte for a full batch with short keys. A longer
-        // answer is cut off, and its batch still counts as delivered.
+        // answer is cut off, and its batch still counts as delivered; a cut Hello answer is retried.
         private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
         // Any other body is at best a Connect error's JSON, and a portal's page comes back on every retry.

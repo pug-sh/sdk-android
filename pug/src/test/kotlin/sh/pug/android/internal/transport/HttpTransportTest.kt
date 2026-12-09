@@ -468,6 +468,32 @@ class HttpTransportTest {
         assertFalse(error.isPermanent)
     }
 
+    @Test
+    fun `hello treats an answer cut at the read cap as unavailable, though what was read decodes`() = runBlocking {
+        // A first package of exactly the cap puts the cut between two fields, so what was read decodes as a
+        // list without the second package, which would read as a package to hold.
+        val body = ReferenceMessages.helloAnswer(
+            listOf(capFillingPackage(), ReferenceMessages.protocolPackage("sdk.profiles.v1", status = 1)),
+        ).toByteArray()
+        assertEquals(1, Wire.decodeHelloResponse(body.copyOf(2 * 1024 * 1024)).packages.size)
+        server.enqueue(protobuf(body))
+
+        assertEquals(RpcCode.UNAVAILABLE, helloFailure().code)
+    }
+
+    @Test
+    fun `hello reads an answer of exactly the read cap whole`() = runBlocking {
+        val body = ReferenceMessages.helloAnswer(listOf(capFillingPackage())).toByteArray()
+        assertEquals(2 * 1024 * 1024, body.size)
+        server.enqueue(protobuf(body))
+
+        assertEquals(listOf("sdk.events.v1"), transport().hello(helloRequest()).packages.map { it.name })
+    }
+
+    // A package whose answer alone is exactly 2 MiB.
+    private fun capFillingPackage() =
+        ReferenceMessages.protocolPackage("sdk.events.v1", status = 1, sunset = "x".repeat(2_097_127))
+
     private suspend fun sendFailure(transport: HttpTransport = transport()): TransportException =
         assertFailsWith<TransportException> { transport.sendBatch(listOf(event("first"))) }
 

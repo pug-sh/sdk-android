@@ -184,7 +184,8 @@ form). Storage defaults to files under `noBackupFilesDir/pug/`.
   own, because the JDK's `disconnect()` waits for a read in progress. A protobuf 2xx body is read up
   to 2 MiB, room for a BatchCreate answer that lists a full batch of invalid events, and any other
   body up to 64 KiB. A longer body is cut off: an answer that no longer decodes still counts its
-  batch as delivered, so it is never retried.
+  batch as delivered, so it is never retried. A cut `Hello` answer is no answer: it fails as
+  unavailable and is retried, since the shorter list it decodes to would read as packages to hold.
 
 ## Conventions
 
