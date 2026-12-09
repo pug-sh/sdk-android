@@ -1129,6 +1129,41 @@ class ClientTest {
         assertEquals(listOf(listOf("a")), transport.kinds)
     }
 
+    @Test
+    fun `after destroy, nothing is asked or sent, however long time runs`() {
+        val client = client()
+        // Hello answers first, so events run: one batch goes, and stays in flight.
+        scheduler.runCurrent()
+        transport.hold()
+        client.track("a", null, null)
+        client.flush()
+        scheduler.runCurrent()
+        // An hour on, the next event refreshes the answer, which now holds events: the re-check falls due 5
+        // minutes on.
+        scheduler.advanceTimeBy(HOUR)
+        transport.answerNextHello(eventsHold())
+        client.track("b", null, null)
+        scheduler.runCurrent()
+        assertEquals(2, transport.helloRequests.size)
+        assertEquals(1, transport.batches.size)
+
+        // Destroyed 5 s before the re-check, so it falls due while teardown waits its ten seconds for the batch in
+        // flight, which destroy then cancels; the cancelled call still finishes.
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS - 5_000)
+        val teardown = client.destroy()
+        scheduler.advanceTimeBy(TEARDOWN_TIMEOUT_MS)
+        scheduler.runCurrent()
+        assertTrue(teardown.isCompleted)
+        transport.releaseAll()
+        // Past the hourly refresh and the longest backoff.
+        scheduler.advanceTimeBy(2 * HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.helloRequests.size)
+        assertEquals(1, transport.batches.size)
+        assertEquals(emptyList(), transport.identifies)
+    }
+
     private fun client(previousTeardown: Job? = null, configure: Options.Builder.() -> Unit = {}): Client {
         val options =
             Options("pub_key") {
