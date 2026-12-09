@@ -246,16 +246,19 @@ class WireTest {
 
     @Test
     fun `hello response skips fields a newer server adds`() {
-        val packages = helloPackages().toMutableList()
-        packages[2] = packages[2].toBuilder().setUnknownFields(unknown(7, varint = 42)).build()
-        val answer =
-            ReferenceMessages
-                .helloAnswer(packages, serverVersion = "v0.0.70")
-                .toBuilder()
-                .setUnknownFields(unknown(9, bytes = "a field from a newer server"))
-                .build()
+        // Written by hand, since protobuf-java writes unknown fields last: here they come ahead of the fields
+        // read after them, so a field not skipped whole throws the rest off. In the response, field 9 and the
+        // server version; in the third package, field 7 as a varint and field 8 holding bytes that read as a
+        // minor of 99.
+        var answer =
+            lengthDelimited(9, "a field from a newer server".toByteArray()) +
+                lengthDelimited(2, "v0.0.70".toByteArray())
+        helloPackages().forEachIndexed { index, entry ->
+            val unknown = if (index == 2) byteArrayOf(0x38, 0x2A, 0x42, 0x02, 0x10, 0x63) else byteArrayOf()
+            answer += lengthDelimited(1, unknown + entry.toByteArray())
+        }
 
-        assertEquals(HelloResponse(decodedHelloPackages), Wire.decodeHelloResponse(answer.toByteArray()))
+        assertEquals(HelloResponse(decodedHelloPackages), Wire.decodeHelloResponse(answer))
     }
 
     @Test
@@ -284,11 +287,10 @@ class WireTest {
         ProtocolPackage("x.y.v1", minor = 0, status = 0, sunset = ""),
     )
 
-    private fun unknown(number: Int, varint: Long? = null, bytes: String? = null): UnknownFieldSet {
-        val field = UnknownFieldSet.Field.newBuilder()
-        varint?.let { field.addVarint(it) }
-        bytes?.let { field.addLengthDelimited(ByteString.copyFromUtf8(it)) }
-        return UnknownFieldSet.newBuilder().addField(number, field.build()).build()
+    // A field's tag and one-byte length, then its bytes: enough for the short fields here.
+    private fun lengthDelimited(field: Int, bytes: ByteArray): ByteArray {
+        check(bytes.size < 128)
+        return byteArrayOf((field shl 3 or 2).toByte(), bytes.size.toByte()) + bytes
     }
 
     private fun fullEvent() = Event(
