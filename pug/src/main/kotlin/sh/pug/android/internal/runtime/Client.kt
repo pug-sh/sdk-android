@@ -277,7 +277,8 @@ internal class Client(
     }
 
     fun flush() {
-        submit("flush") { drainAndPersist() }
+        // A parked batch waits for the gate's next settle, however often the app flushes.
+        submit("flush") { drainAndPersist(unpark = false) }
     }
 
     fun optInTracking() {
@@ -606,9 +607,12 @@ internal class Client(
         drainAndPersist()
     }
 
-    /** Sends every queued event, backoff or not, and writes storage now and once the sends settle. */
-    private fun drainAndPersist() {
-        val drained = dispatcher.drain()
+    /**
+     * Sends every queued event, backoff or not, a parked batch too when [unpark] is set, and writes storage now and
+     * once the sends settle.
+     */
+    private fun drainAndPersist(unpark: Boolean = true) {
+        val drained = dispatcher.drain(unpark)
         val files = fileStorage ?: return
         files.sync()
         scope.launch {

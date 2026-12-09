@@ -1061,6 +1061,31 @@ class ClientTest {
     }
 
     @Test
+    fun `flush() leaves a parked batch parked`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+        client.track("a", null, null)
+        client.flush()
+        scheduler.runCurrent()
+        // Sent, answered unimplemented, and re-asked with no answer: parked.
+        assertEquals(listOf(0L), transport.batchTimes)
+
+        // However often the app flushes, the batch waits for the gate.
+        client.flush()
+        client.flush()
+        scheduler.runCurrent()
+        assertEquals(listOf(0L), transport.batchTimes)
+        // The gate's next settle, its 5 s retry, sends it.
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(listOf(0L, 5_000L), transport.batchTimes)
+        assertNull(storage.getString(keys.queue))
+    }
+
+    @Test
     fun `a batch answered unimplemented while destroy drains is kept for the next launch`() {
         val client = client()
         scheduler.runCurrent()

@@ -124,12 +124,13 @@ internal class EventDispatcher(
     }
 
     /**
-     * Sends every pending event now, through a backoff or a parked batch. The job ends once the queue is
-     * empty or a send fails.
+     * Sends every pending event now, through a backoff, and through a parked batch when [unpark] is set, as going
+     * to the background and destroy do. The app's own flush() leaves a parked batch to the gate, so an app that
+     * flushes often can't resend a batch the server refused. The job ends once the queue is empty or a send fails.
      */
-    fun drain(): Job {
+    fun drain(unpark: Boolean = true): Job {
         draining = true
-        parked = false
+        if (unpark) parked = false
         return send()
     }
 
