@@ -110,9 +110,12 @@ internal class EventDispatcher(
         if (failures == 0) send()
     }
 
-    /** The gate settled, answered or not: a parked batch goes again now, whatever failures are counted. */
+    /**
+     * The gate settled, answered or not. A parked batch goes again now, whatever failures are counted, and
+     * so do events whose retry came due while they held, since no timer is left to send them.
+     */
     fun gateChanged() {
-        if (parked) {
+        if (parked || timer?.isActive != true) {
             parked = false
             send()
         } else {

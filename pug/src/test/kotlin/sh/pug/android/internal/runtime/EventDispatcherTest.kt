@@ -606,6 +606,44 @@ class EventDispatcherTest {
     }
 
     @Test
+    fun `events whose retry came due while they held go when the gate settles open`() {
+        val gate = FakeGate()
+        transport.failNextBatch(RpcCode.UNAVAILABLE)
+        val dispatcher = dispatcher(maxWaitMs = 5_000, gate = gate)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.runCurrent()
+        assertEquals(1, transport.batches.size)
+        // Hello holds events before the retry comes due, so the retry sends nothing and starts no timer.
+        gate.open = false
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(1, transport.batches.size)
+        gate.open = true
+        dispatcher.gateChanged()
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.batches.size)
+        assertNull(storage.getString(KEY))
+    }
+
+    @Test
+    fun `the gate settling while a retry is waited out leaves the send to the retry`() {
+        transport.failNextBatch(RpcCode.UNAVAILABLE)
+        val dispatcher = dispatcher(maxWaitMs = 5_000)
+
+        events(0 until 3).forEach(dispatcher::enqueue)
+        scheduler.runCurrent()
+        dispatcher.gateChanged()
+        scheduler.runCurrent()
+        assertEquals(1, transport.batches.size)
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.batches.size)
+    }
+
+    @Test
     fun `a batch answered unimplemented is kept when the re-ask holds events`() {
         val gate = FakeGate()
         gate.openAfterRecheck = false
