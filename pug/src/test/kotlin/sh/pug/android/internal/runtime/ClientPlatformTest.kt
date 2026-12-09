@@ -463,6 +463,7 @@ class ClientPlatformTest {
         val directory = folder.newFolder("pug")
         transport.batchFailure = RpcCode.UNAVAILABLE
         val first = client(FakePlatform(directory)) { storage = null }
+        scheduler.runCurrent()
         first.track("a", null, null)
         val teardown = first.destroy()
         scheduler.runCurrent()

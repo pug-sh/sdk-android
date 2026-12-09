@@ -89,6 +89,16 @@ internal class Hello(
         cancelTimer()
     }
 
+    /**
+     * For teardown: pauses, and ends the ask in flight, so that a send waiting on its re-ask returns at once
+     * with no fresh answer and destroy never waits for Hello. The last answer still decides the final flush.
+     */
+    fun close() {
+        pause()
+        inFlight?.cancel()
+        inFlight = null
+    }
+
     /** Also logs a hold once, its end at info and a deprecation once; past an hour, refreshes in the background. */
     override fun allows(pkg: String): Boolean {
         if (destroyed) return false

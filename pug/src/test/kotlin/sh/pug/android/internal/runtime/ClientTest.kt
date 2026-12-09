@@ -587,6 +587,8 @@ class ClientTest {
     @Test
     fun `destroy sends what is queued and keeps the identity`() {
         val client = client()
+        // Hello answers first: destroy ends an ask still in flight and sends nothing on it.
+        scheduler.runCurrent()
         client.identify("user-1", null)
         client.track("a", null, null)
 
@@ -656,6 +658,7 @@ class ClientTest {
     @Test
     fun `destroy stops waiting for the network after ten seconds and keeps the events`() {
         val client = client()
+        scheduler.runCurrent()
         transport.hold()
         client.track("a", null, null)
 
@@ -676,6 +679,7 @@ class ClientTest {
     fun `a send failing during destroy is not retried`() {
         transport.batchFailure = RpcCode.UNAVAILABLE
         val client = client()
+        scheduler.runCurrent()
         client.track("a", null, null)
 
         val teardown = client.destroy()
@@ -690,6 +694,7 @@ class ClientTest {
     fun `events a destroyed client could not send go out with the next one`() {
         transport.batchFailure = RpcCode.UNAVAILABLE
         val first = client()
+        scheduler.runCurrent()
         first.track("a", null, null)
         val teardown = first.destroy()
         scheduler.advanceUntilIdle()
@@ -1035,6 +1040,39 @@ class ClientTest {
         // Destroy asks Hello nothing more, so the re-ask brings no answer and the batch stays.
         assertTrue(destroyed.isCompleted)
         assertEquals(1, transport.helloRequests.size)
+        assertEquals(listOf("a"), stored().map { it.kind })
+    }
+
+    @Test
+    fun `destroy before the first answer keeps events on disk`() {
+        val client = client()
+        client.track("a", null, null)
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        // destroy ignores the answer in flight, so nothing decides the final flush: the events wait.
+        assertTrue(destroyed.isCompleted)
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(listOf("a"), stored().map { it.kind })
+    }
+
+    @Test
+    fun `destroy during a re-ask whose Hello hangs does not wait for it`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        transport.holdHello()
+        client.track("a", null, null)
+        client.flush()
+        scheduler.runCurrent()
+        assertEquals(2, transport.helloRequests.size)
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        // Destroy ends the hanging ask: the re-ask brings no answer, and the batch stays for the next launch.
+        assertTrue(destroyed.isCompleted)
         assertEquals(listOf("a"), stored().map { it.kind })
     }
 

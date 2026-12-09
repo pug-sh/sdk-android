@@ -103,6 +103,8 @@ form). Storage defaults to files under `noBackupFilesDir/pug/`.
   decides per package whether it may run, logging a hold once at error, its end at info and a
   deprecation once. It is confined to the worker like the rest of `Client`: its timers, its ask in
   flight and its change listeners, which run there after every settled ask, failures included.
+  Teardown starts with `close()`: nothing more is asked and the ask in flight ends, so destroy
+  never waits for `Hello`, while the last answer still decides the final flush.
   `EventDispatcher` sees it only through `Gate` (`allows`, `recheck`), which `FakeGate` stands in
   for in tests. The answer lives in memory only: nothing stores it, so every process asks again.
 - `internal/platform/`: `Platform` is what the runtime takes from the device (storage directory,

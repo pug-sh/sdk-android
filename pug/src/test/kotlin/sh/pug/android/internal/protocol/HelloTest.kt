@@ -488,6 +488,28 @@ class HelloTest {
     }
 
     @Test
+    fun `close releases a recheck waiting on the ask in flight and keeps the last answer`() {
+        val hello = hello()
+        hello.start()
+        scheduler.runCurrent()
+        transport.holdHello()
+        val recheck = scope.async { hello.recheck() }
+        scheduler.runCurrent()
+        assertTrue(recheck.isActive)
+
+        hello.close()
+        scheduler.runCurrent()
+
+        // Released with no fresh answer; the final flush still goes on the last answer, and nothing asks again.
+        assertFalse(recheck.getCompleted())
+        assertTrue(hello.allows(EVENTS))
+        scheduler.advanceTimeBy(HOUR)
+        assertTrue(hello.allows(EVENTS))
+        scheduler.runCurrent()
+        assertEquals(2, transport.helloRequests.size)
+    }
+
+    @Test
     fun `destroy releases a recheck waiting on the ask in flight`() {
         val hello = hello()
         hello.start()

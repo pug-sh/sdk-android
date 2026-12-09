@@ -246,6 +246,8 @@ class FacadeTest {
         facade.whenConsentReady { seen += facade.getTrackingConsent() to facade.isConsentPending() }
         transport.hold()
         facade.track("a", null, null)
+        // Hello answers first, so the final flush has a send to wait on.
+        scheduler.runCurrent()
         facade.destroy()
         facade.init(context, PROJECT, options)
         // The first client has read consent and is in its final flush, which the second one waits for.

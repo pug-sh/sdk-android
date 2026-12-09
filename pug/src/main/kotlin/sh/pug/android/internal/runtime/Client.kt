@@ -526,8 +526,9 @@ internal class Client(
 
     private suspend fun tearDown() {
         try {
-            // Nothing new is asked; an ask in flight still lands, for a drain's re-ask waiting on it.
-            hello.pause()
+            // Nothing is asked from here on, and an ask in flight ends, releasing a send waiting on its re-ask with
+            // no fresh answer, so that send's batch is kept: destroy never waits for Hello.
+            hello.close()
             dispatcher.close()
             val settled =
                 withTimeoutOrNull(TEARDOWN_TIMEOUT_MS) {
