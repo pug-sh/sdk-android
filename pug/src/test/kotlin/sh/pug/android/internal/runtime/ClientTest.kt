@@ -1021,6 +1021,30 @@ class ClientTest {
     }
 
     @Test
+    fun `an opt-out during the re-ask of an identify answered unimplemented drops it`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.holdHello()
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        // Consent leaves, and comes back, while the server is asked again.
+        client.optOutTracking()
+        client.optInTracking()
+        scheduler.runCurrent()
+        transport.answerNextHello(identifyHolds())
+        transport.releaseHello()
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        // Opting out forgets the identity, so the call no longer belongs to anyone and is not kept.
+        assertEquals(1, transport.identifies.size)
+        assertTrue("identify() finished after the identity was reset; it was not applied" in logger.debugs)
+    }
+
+    @Test
     fun `destroy drops a kept identify`() {
         transport.answerNextHello(identifyHolds())
         val client = client()
