@@ -34,7 +34,7 @@ internal object Wire {
         for (name in request.requires.keys.sorted()) {
             val entry = ProtoWriter()
             entry.writeString(1, name)
-            // A uint32 on the wire; a minor is never negative, so the int32 varint is the same bytes.
+            // An int32 on the wire, as required_minors declares it.
             entry.writeInt32(2, request.requires.getValue(name))
             message.writeMessage(3, entry)
         }
@@ -98,9 +98,9 @@ internal object Wire {
             when (val tag = message.readTag()) {
                 fieldKey(1, WIRE_LEN) -> name = message.readString()
 
-                // A uint32 past Int.MAX_VALUE stays the newest minor rather than wrapping negative.
-                fieldKey(2, WIRE_VARINT) ->
-                    minor = (message.readVarint() and UINT32_MASK).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                // An int32 on the wire, a negative one sign-extended to ten bytes. It reads as negative, below
+                // every minor this release needs, so the package holds rather than running on a nonsense answer.
+                fieldKey(2, WIRE_VARINT) -> minor = message.readVarint().toInt()
 
                 fieldKey(3, WIRE_VARINT) -> status = message.readVarint().toInt()
 

@@ -262,12 +262,19 @@ class WireTest {
     }
 
     @Test
-    fun `hello response reads a minor past Int MAX_VALUE as the newest, never as negative`() {
-        // protobuf-java holds uint32 4294967295 as -1.
+    fun `hello response reads a minor as the int32 it is, so a negative one stays negative`() {
         val answer =
-            ReferenceMessages.helloAnswer(listOf(ReferenceMessages.protocolPackage("sdk.events.v1", -1, 1)))
+            ReferenceMessages.helloAnswer(
+                listOf(
+                    ReferenceMessages.protocolPackage("sdk.events.v1", Int.MAX_VALUE, 1),
+                    ReferenceMessages.protocolPackage("sdk.profiles.v1", -1, 1),
+                ),
+            )
 
-        assertEquals(Int.MAX_VALUE, Wire.decodeHelloResponse(answer.toByteArray()).packages.single().minor)
+        assertEquals(
+            listOf(Int.MAX_VALUE, -1),
+            Wire.decodeHelloResponse(answer.toByteArray()).packages.map { it.minor },
+        )
     }
 
     // A duplicate entry, a status this release doesn't know (9), and a package with neither minor nor status.
