@@ -292,6 +292,29 @@ class HelloTest {
     }
 
     @Test
+    fun `an exception the transport doesn't wrap fails the ask, and the next ask answers`() {
+        val hello = hello()
+        transport.throwNextHello(IllegalStateException("a bug"))
+        transport.answerNextHello(answer(entry(EVENTS), entry(PROFILES)))
+
+        hello.start()
+        scheduler.runCurrent()
+        assertFalse(hello.allows(EVENTS))
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(listOf(0L, 5_000L), transport.helloTimes)
+        assertTrue(hello.allows(EVENTS))
+        val warning = logger.entries.single { it.level == "warn" }
+        assertEquals(
+            "CheckCompatibility failed (internal: unexpected IllegalStateException); nothing is sent until the " +
+                "server answers. Retrying in 5000 ms; until it answers, failures are logged at debug level",
+            warning.message,
+        )
+        assertTrue(warning.throwable?.cause is IllegalStateException)
+    }
+
+    @Test
     fun `a failed refresh keeps the last answer`() {
         val hello = hello()
         hello.start()

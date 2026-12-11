@@ -1,6 +1,7 @@
 package sh.pug.android.internal.protocol
 
 import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -150,6 +151,13 @@ internal class Hello(
                         return@launch
                     }
                     Answer.NoHello
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // The transport wraps every failure it expects, so this is a bug. It fails the ask like any other:
+                    // ending without land() would leave inFlight on a finished job, and nothing would ask again.
+                    land { retryLater(TransportException(RpcCode.INTERNAL, "unexpected ${e.javaClass.simpleName}", e)) }
+                    return@launch
                 }
             land { answered(answer) }
         }.also { inFlight = it }

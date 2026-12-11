@@ -56,6 +56,10 @@ internal class FakeTransport(private val now: () -> Long = { 0L }) : Transport {
         helloAnswers.addLast { throw failure(code) }
     }
 
+    fun throwNextHello(error: Exception) {
+        helloAnswers.addLast { throw error }
+    }
+
     fun holdHello() {
         holdingHello = true
     }

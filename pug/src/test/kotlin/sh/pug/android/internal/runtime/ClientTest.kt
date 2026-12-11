@@ -1077,7 +1077,7 @@ class ClientTest {
         assertEquals(emptyList(), logger.errors)
         assertEquals(
             listOf(
-                "Sending 1 event failed (unimplemented: scripted); retrying once Hello is asked again. " +
+                "Sending 1 event failed (unimplemented: scripted); retrying once CheckCompatibility is asked again. " +
                     "Until a send succeeds, failures are logged at debug level",
             ),
             logger.warnings,

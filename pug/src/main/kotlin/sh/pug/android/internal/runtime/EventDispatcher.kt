@@ -293,7 +293,7 @@ internal class EventDispatcher(
         if (closed) {
             keptInQueue(failure, events)
         } else {
-            reportFailure(failure, events, "retrying once Hello is asked again")
+            reportFailure(failure, events, "retrying once CheckCompatibility is asked again")
         }
     }
 
