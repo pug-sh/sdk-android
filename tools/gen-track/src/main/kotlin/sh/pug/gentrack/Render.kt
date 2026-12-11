@@ -23,7 +23,7 @@ private val TRACK_NAMESPACE_DOC =
             "set is dropped with a warning), and `options`, as `Pug.track(kind, properties, options)` does. Like " +
             "every call to [Pug], these return at once and never throw.",
         "",
-        "Java sees only the methods of the events without properties, such as `Pug.track.signup()`: for the " +
+        "Java sees only the methods of the events without properties, such as `Pug.track.signout()`: for the " +
             "others it tracks an object of `sh.pug.android.events`, such as " +
             "`Pug.track(new AddToCartEvent().productId(\"p1\"))`.",
     )

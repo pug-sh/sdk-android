@@ -12,6 +12,7 @@ import java.util.Collections;
 import org.junit.Test;
 import sh.pug.android.events.AddToCartEvent;
 import sh.pug.android.events.PurchaseEvent;
+import sh.pug.android.events.SignupEvent;
 import sh.pug.android.events.VideoPlayEvent;
 import sh.pug.android.events.WellKnownEvent;
 
@@ -99,8 +100,8 @@ public class PugJavaApiTest {
 
     @Test
     public void eventsWithoutPropertiesAreMethods() {
-        Pug.track.share();
-        Pug.track.signup(Collections.singletonMap("method", "google"));
+        Pug.track.emailVerified();
+        Pug.track.passwordResetRequested(Collections.singletonMap("source", "settings"));
         Pug.track.signout(null, new TrackOptions.Builder().immediate(true).build());
         Pug.track(Events.ADD_TO_CART, Collections.singletonMap("productId", "p1"));
     }
@@ -111,6 +112,7 @@ public class PugJavaApiTest {
         Pug.track(new AddToCartEvent().productId("p1").price(9.99), new TrackOptions.Builder().immediate(true).build());
         Pug.track(new AddToCartEvent().productId(null).currency(null).extra(null, null));
         Pug.track(new VideoPlayEvent().videoId("v1").positionMs(1_500));
+        Pug.track(new SignupEvent().method("google"));
     }
 
     @Test

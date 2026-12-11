@@ -30,6 +30,9 @@ dependencies {
   server this release holds every event and identify, and logs why.
 - `Logger` has a new method, `info`. Its default forwards to `debug`, so existing loggers keep
   compiling, Java ones included.
+- `signin`, `signup` and `share` have properties now, so from Java they are objects, such as
+  `Pug.track(new SignupEvent().method("google"))`, in place of `Pug.track.signup()`. A Kotlin call to
+  one of them that passed `extras` by position must name it.
 
 ### Upgrading from 0.2.1 or earlier
 
@@ -399,7 +402,7 @@ Pug.track(new PurchaseEvent().orderId("o-1").amount(89).currency("USD").extra("c
 Pug.track(new AddToCartEvent().productId("sku-1").price(9.99).quantity(2),
         new TrackOptions.Builder().immediate(true).build());
 Pug.track(new VideoPlayEvent().videoId("v1").positionMs(1_500));
-Pug.track.signup();                            // an event without properties has no class
+Pug.track.signout();                           // an event without properties has no class
 ```
 
 Each well-known event with properties has a class in `sh.pug.android.events` with a setter for every
@@ -413,11 +416,11 @@ instead of throwing; each class's documentation names its required properties. `
 work in a `switch`.
 
 From Java, `Pug.track` has methods only for the events without properties, such as
-`Pug.track.signup()`, with overloads that add `extras` and then `options`. The others are hidden
+`Pug.track.signout()`, with overloads that add `extras` and then `options`. The others are hidden
 from Java, so each event has one typed form there. When Pug adds a property to an event schema, an
 event object gains a setter. A property that becomes required is no compile error from Java: events
-that leave it unset log a warning. An event without properties that gains one moves from
-`Pug.track.signup()` to an object. The changelog says so.
+that leave it unset log a warning. An event without properties that gains one moves from its method
+to an object, as `signin`, `signup` and `share` did in 0.4.0. The changelog says so.
 
 ## R8 and ProGuard
 

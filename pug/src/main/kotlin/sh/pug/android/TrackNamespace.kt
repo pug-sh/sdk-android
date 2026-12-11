@@ -18,7 +18,7 @@ import sh.pug.android.internal.runtime.Facade
  * dropped with a warning), and `options`, as `Pug.track(kind, properties, options)` does. Like every call to [Pug],
  * these return at once and never throw.
  *
- * Java sees only the methods of the events without properties, such as `Pug.track.signup()`: for the others it tracks
+ * Java sees only the methods of the events without properties, such as `Pug.track.signout()`: for the others it tracks
  * an object of `sh.pug.android.events`, such as `Pug.track(new AddToCartEvent().productId("p1"))`.
  */
 public class TrackNamespace internal constructor(private val facade: Facade) {
@@ -34,6 +34,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         category: String? = null,
         brand: String? = null,
         sku: String? = null,
+        productName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -49,6 +50,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             category,
             brand,
             sku,
+            productName,
         )
     }
 
@@ -402,7 +404,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
     /**
      * Tracks `chat_member_muted`.
      *
-     * mute_duration is optional — populate when the mute is time-bounded
+     * mute_duration is optional: populate when the mute is time-bounded
      * (e.g. "mute for 1h"); leave unset for indefinite mutes.
      *
      * @param muteDurationMs in milliseconds, sent as `muteDuration`, which the server stores in seconds.
@@ -463,6 +465,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         conversationType: String? = null,
         reason: String? = null,
         threadId: String? = null,
+        messageType: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -475,10 +478,15 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             conversationType,
             reason,
             threadId,
+            messageType,
         )
     }
 
-    /** Tracks `chat_message_edited`. */
+    /**
+     * Tracks `chat_message_edited`.
+     *
+     * `character_count` is the message's length after the edit.
+     */
     @JvmSynthetic
     public fun chatMessageEdited(
         vararg named: NamedArguments,
@@ -486,6 +494,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         messageId: String? = null,
         conversationType: String? = null,
         threadId: String? = null,
+        messageType: String? = null,
+        characterCount: Int? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -497,6 +507,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             messageId,
             conversationType,
             threadId,
+            messageType,
+            characterCount,
         )
     }
 
@@ -509,6 +521,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         conversationType: String? = null,
         reason: String,
         threadId: String? = null,
+        messageType: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -521,6 +534,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             conversationType,
             reason,
             threadId,
+            messageType,
         )
     }
 
@@ -532,6 +546,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         messageId: String? = null,
         conversationType: String? = null,
         threadId: String? = null,
+        messageType: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -543,6 +558,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             messageId,
             conversationType,
             threadId,
+            messageType,
         )
     }
 
@@ -554,6 +570,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         messageId: String? = null,
         conversationType: String? = null,
         threadId: String? = null,
+        messageType: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -565,6 +582,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             messageId,
             conversationType,
             threadId,
+            messageType,
         )
     }
 
@@ -636,6 +654,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         messageId: String? = null,
         conversationType: String? = null,
         threadId: String? = null,
+        messageType: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -647,6 +666,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             messageId,
             conversationType,
             threadId,
+            messageType,
         )
     }
 
@@ -827,10 +847,22 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         couponCode: String? = null,
         cartId: String? = null,
         reason: String? = null,
+        discountAmount: Double? = null,
+        currency: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.COUPON_REMOVED, extras, options, couponId, couponCode, cartId, reason)
+        facade.trackTyped(
+            WellKnownEvents.COUPON_REMOVED,
+            extras,
+            options,
+            couponId,
+            couponCode,
+            cartId,
+            reason,
+            discountAmount,
+            currency,
+        )
     }
 
     /** Tracks `email_verified`. */
@@ -1113,6 +1145,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         amount: Double? = null,
         currency: String? = null,
         reason: String? = null,
+        planId: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1125,6 +1159,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             amount,
             currency,
             reason,
+            planId,
+            planName,
         )
     }
 
@@ -1136,10 +1172,22 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         subscriptionId: String? = null,
         amount: Double? = null,
         currency: String? = null,
+        planId: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.INVOICE_PAID, extras, options, invoiceId, subscriptionId, amount, currency)
+        facade.trackTyped(
+            WellKnownEvents.INVOICE_PAID,
+            extras,
+            options,
+            invoiceId,
+            subscriptionId,
+            amount,
+            currency,
+            planId,
+            planName,
+        )
     }
 
     /**
@@ -1260,6 +1308,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         amount: Double? = null,
         currency: String? = null,
         reason: String? = null,
+        planId: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1273,6 +1323,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             amount,
             currency,
             reason,
+            planId,
+            planName,
         )
     }
 
@@ -1309,6 +1361,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         subscriptionId: String? = null,
         amount: Double? = null,
         currency: String? = null,
+        planId: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1321,13 +1375,15 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             subscriptionId,
             amount,
             currency,
+            planId,
+            planName,
         )
     }
 
     /**
      * Tracks `product_list_viewed`.
      *
-     * A list/category/search-results impression — fired when the user views a
+     * A list/category/search-results impression, fired when the user views a
      * collection of products rather than a single product detail page.
      */
     @JvmSynthetic
@@ -1374,8 +1430,9 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
     /**
      * Tracks `purchase`.
      *
-     * Equivalent to Segment's "Order Completed" event. Fires once per successful
-     * order, after payment is confirmed.
+     * Fires once per successful order, after payment is confirmed. Common
+     * `payment_method` values: "card", "apple_pay", "google_pay", "paypal",
+     * "upi", "sepa_debit", "ach", "ideal".
      */
     @JvmSynthetic
     public fun purchase(
@@ -1388,6 +1445,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         category: String? = null,
         brand: String? = null,
         sku: String? = null,
+        productName: String? = null,
+        paymentMethod: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1403,6 +1462,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             category,
             brand,
             sku,
+            productName,
+            paymentMethod,
         )
     }
 
@@ -1477,6 +1538,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         category: String? = null,
         brand: String? = null,
         sku: String? = null,
+        productName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1492,6 +1554,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             category,
             brand,
             sku,
+            productName,
         )
     }
 
@@ -1531,16 +1594,40 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         facade.trackTyped(WellKnownEvents.SEARCH_RESULT_CLICKED, extras, options, query, resultId, index)
     }
 
-    /** Tracks `share`. */
-    @JvmOverloads
-    public fun share(extras: Map<String, Any?>? = null, options: TrackOptions? = null) {
-        facade.trackTyped(WellKnownEvents.SHARE, extras, options)
+    /**
+     * Tracks `share`.
+     *
+     * Common `content_type` values: "article", "product", "image", "video",
+     * "link". Common `method` values: "copy_link", "email", "sms", "whatsapp",
+     * "facebook", "x", "linkedin". `item_id` is the shared item's own
+     * identifier, such as a product or post id.
+     */
+    @JvmSynthetic
+    public fun share(
+        vararg named: NamedArguments,
+        contentType: String? = null,
+        method: String? = null,
+        itemId: String? = null,
+        extras: Map<String, Any?>? = null,
+        options: TrackOptions? = null,
+    ) {
+        facade.trackTyped(WellKnownEvents.SHARE, extras, options, contentType, method, itemId)
     }
 
-    /** Tracks `signin`. */
-    @JvmOverloads
-    public fun signin(extras: Map<String, Any?>? = null, options: TrackOptions? = null) {
-        facade.trackTyped(WellKnownEvents.SIGNIN, extras, options)
+    /**
+     * Tracks `signin`.
+     *
+     * `method` is how the person signed in. Common values: "email", "google",
+     * "github", "apple", "sso" (an organization's SAML or OIDC identity provider).
+     */
+    @JvmSynthetic
+    public fun signin(
+        vararg named: NamedArguments,
+        method: String? = null,
+        extras: Map<String, Any?>? = null,
+        options: TrackOptions? = null,
+    ) {
+        facade.trackTyped(WellKnownEvents.SIGNIN, extras, options, method)
     }
 
     /** Tracks `signout`. */
@@ -1549,10 +1636,20 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         facade.trackTyped(WellKnownEvents.SIGNOUT, extras, options)
     }
 
-    /** Tracks `signup`. */
-    @JvmOverloads
-    public fun signup(extras: Map<String, Any?>? = null, options: TrackOptions? = null) {
-        facade.trackTyped(WellKnownEvents.SIGNUP, extras, options)
+    /**
+     * Tracks `signup`.
+     *
+     * `method` is how the person signed up. Common values: "email", "google",
+     * "github", "apple", "sso" (an organization's SAML or OIDC identity provider).
+     */
+    @JvmSynthetic
+    public fun signup(
+        vararg named: NamedArguments,
+        method: String? = null,
+        extras: Map<String, Any?>? = null,
+        options: TrackOptions? = null,
+    ) {
+        facade.trackTyped(WellKnownEvents.SIGNUP, extras, options, method)
     }
 
     /** Tracks `sort_changed`. */
@@ -1574,10 +1671,19 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         subscriptionId: String,
         planId: String? = null,
         reason: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.SUBSCRIPTION_CANCELED, extras, options, subscriptionId, planId, reason)
+        facade.trackTyped(
+            WellKnownEvents.SUBSCRIPTION_CANCELED,
+            extras,
+            options,
+            subscriptionId,
+            planId,
+            reason,
+            planName,
+        )
     }
 
     /** Tracks `subscription_changed`. */
@@ -1587,6 +1693,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         subscriptionId: String,
         previousPlanId: String? = null,
         newPlanId: String? = null,
+        previousPlanName: String? = null,
+        newPlanName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1597,6 +1705,8 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             subscriptionId,
             previousPlanId,
             newPlanId,
+            previousPlanName,
+            newPlanName,
         )
     }
 
@@ -1607,10 +1717,19 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         subscriptionId: String,
         planId: String? = null,
         reason: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.SUBSCRIPTION_PAUSED, extras, options, subscriptionId, planId, reason)
+        facade.trackTyped(
+            WellKnownEvents.SUBSCRIPTION_PAUSED,
+            extras,
+            options,
+            subscriptionId,
+            planId,
+            reason,
+            planName,
+        )
     }
 
     /** Tracks `subscription_renewed`. */
@@ -1621,6 +1740,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         planId: String? = null,
         amount: Double? = null,
         currency: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1632,6 +1752,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             planId,
             amount,
             currency,
+            planName,
         )
     }
 
@@ -1642,10 +1763,19 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         subscriptionId: String,
         planId: String? = null,
         reason: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.SUBSCRIPTION_RESUMED, extras, options, subscriptionId, planId, reason)
+        facade.trackTyped(
+            WellKnownEvents.SUBSCRIPTION_RESUMED,
+            extras,
+            options,
+            subscriptionId,
+            planId,
+            reason,
+            planName,
+        )
     }
 
     /** Tracks `subscription_started`. */
@@ -1656,6 +1786,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         planId: String? = null,
         amount: Double? = null,
         currency: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
@@ -1667,6 +1798,7 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
             planId,
             amount,
             currency,
+            planName,
         )
     }
 
@@ -1682,10 +1814,19 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         subscriptionId: String,
         planId: String? = null,
         trialId: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.SUBSCRIPTION_TRIAL_WILL_END, extras, options, subscriptionId, planId, trialId)
+        facade.trackTyped(
+            WellKnownEvents.SUBSCRIPTION_TRIAL_WILL_END,
+            extras,
+            options,
+            subscriptionId,
+            planId,
+            trialId,
+            planName,
+        )
     }
 
     /**
@@ -1756,17 +1897,35 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         facade.trackTyped(WellKnownEvents.SURVEY_STARTED, extras, options, surveyId)
     }
 
-    /** Tracks `trial_converted`. */
+    /**
+     * Tracks `trial_converted`.
+     *
+     * `amount` is the price of the plan the trial converted to. The first charge
+     * arrives as its own invoice_paid or payment_succeeded, so don't sum the two.
+     */
     @JvmSynthetic
     public fun trialConverted(
         vararg named: NamedArguments,
         trialId: String? = null,
         subscriptionId: String? = null,
         planId: String? = null,
+        amount: Double? = null,
+        currency: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.TRIAL_CONVERTED, extras, options, trialId, subscriptionId, planId)
+        facade.trackTyped(
+            WellKnownEvents.TRIAL_CONVERTED,
+            extras,
+            options,
+            trialId,
+            subscriptionId,
+            planId,
+            amount,
+            currency,
+            planName,
+        )
     }
 
     /** Tracks `trial_started`. */
@@ -1775,10 +1934,11 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         vararg named: NamedArguments,
         trialId: String? = null,
         planId: String? = null,
+        planName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.TRIAL_STARTED, extras, options, trialId, planId)
+        facade.trackTyped(WellKnownEvents.TRIAL_STARTED, extras, options, trialId, planId, planName)
     }
 
     /** Tracks `video_completed`. */
@@ -1861,10 +2021,24 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         wishlistId: String? = null,
         price: Double? = null,
         currency: String? = null,
+        category: String? = null,
+        brand: String? = null,
+        productName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.WISHLIST_ADDED, extras, options, productId, wishlistId, price, currency)
+        facade.trackTyped(
+            WellKnownEvents.WISHLIST_ADDED,
+            extras,
+            options,
+            productId,
+            wishlistId,
+            price,
+            currency,
+            category,
+            brand,
+            productName,
+        )
     }
 
     /** Tracks `wishlist_removed`. */
@@ -1873,10 +2047,26 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         vararg named: NamedArguments,
         productId: String,
         wishlistId: String? = null,
+        price: Double? = null,
+        currency: String? = null,
+        category: String? = null,
+        brand: String? = null,
+        productName: String? = null,
         extras: Map<String, Any?>? = null,
         options: TrackOptions? = null,
     ) {
-        facade.trackTyped(WellKnownEvents.WISHLIST_REMOVED, extras, options, productId, wishlistId)
+        facade.trackTyped(
+            WellKnownEvents.WISHLIST_REMOVED,
+            extras,
+            options,
+            productId,
+            wishlistId,
+            price,
+            currency,
+            category,
+            brand,
+            productName,
+        )
     }
 
     /** Tracks `workspace_created`. */
