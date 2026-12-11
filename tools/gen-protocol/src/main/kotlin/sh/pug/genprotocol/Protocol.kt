@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 private const val TABLE_FILE = "public/protocol/v1/table.proto"
 private const val TABLE_OPTION = "[public.protocol.v1.packages]"
-private const val REMOVED = "STATUS_REMOVED"
+private const val REMOVED = "PACKAGE_STATUS_REMOVED"
 
 class ProtocolException(message: String) : Exception(message)
 

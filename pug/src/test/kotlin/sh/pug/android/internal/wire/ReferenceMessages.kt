@@ -12,8 +12,8 @@ internal object ReferenceMessages {
     val batchCreateRequest: Descriptor = ProtoDescriptors.message("sdk.events.v1.BatchCreateRequest")
     val batchCreateResponse: Descriptor = ProtoDescriptors.message("sdk.events.v1.BatchCreateResponse")
     val identifyRequest: Descriptor = ProtoDescriptors.message("sdk.profiles.v1.IdentifyRequest")
-    val helloRequest: Descriptor = ProtoDescriptors.message("public.protocol.v1.HelloRequest")
-    val helloResponse: Descriptor = ProtoDescriptors.message("public.protocol.v1.HelloResponse")
+    val helloRequest: Descriptor = ProtoDescriptors.message("public.protocol.v1.CheckCompatibilityRequest")
+    val helloResponse: Descriptor = ProtoDescriptors.message("public.protocol.v1.CheckCompatibilityResponse")
     private val protocolPackage = ProtoDescriptors.message("public.protocol.v1.Package")
     private val event = ProtoDescriptors.message("sdk.events.v1.Event")
     private val invalidEvent = ProtoDescriptors.message("sdk.events.v1.InvalidEvent")
@@ -58,7 +58,7 @@ internal object ReferenceMessages {
     }
 
     fun hello(request: HelloRequest): DynamicMessage {
-        val requires = helloRequest.field("requires")
+        val requires = helloRequest.field("required_minors")
         return DynamicMessage
             .newBuilder(helloRequest)
             .setField(helloRequest.field("sdk"), request.sdk)
@@ -88,7 +88,7 @@ internal object ReferenceMessages {
                     val field = protocolPackage.field("status")
                     setField(field, field.enumType.findValueByNumberCreatingIfUnknown(it))
                 }
-                sunset?.let { setField(protocolPackage.field("sunset"), it) }
+                sunset?.let { setField(protocolPackage.field("sunset_date"), it) }
             }.build()
 
     private fun invalidEvent(source: InvalidEvent): DynamicMessage = DynamicMessage

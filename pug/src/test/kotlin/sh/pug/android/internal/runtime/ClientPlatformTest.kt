@@ -659,7 +659,7 @@ class ClientPlatformTest {
         const val PROJECT = "proj_1"
         const val START = 1_760_000_000_000L
 
-        // public.protocol.v1.Status, by wire number.
+        // public.protocol.v1.PackageStatus, by wire number.
         const val SERVED = 1
         const val DISABLED = 3
     }

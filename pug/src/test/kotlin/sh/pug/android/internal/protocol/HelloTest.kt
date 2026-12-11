@@ -191,7 +191,7 @@ class HelloTest {
 
         assertEquals(
             listOf(
-                "this server will stop serving sdk.events.v1 after 2027-06-01; upgrade sdk-android. " +
+                "pug releases from 2027-06-01 may stop serving sdk.events.v1; upgrade sdk-android. " +
                     "https://compat.pugs.dev/#sdk.events.v1",
                 "this server has deprecated sdk.profiles.v1; upgrade sdk-android. " +
                     "https://compat.pugs.dev/#sdk.profiles.v1",
@@ -212,16 +212,16 @@ class HelloTest {
         assertFalse(hello.allows(PROFILES))
         assertEquals(
             listOf(
-                "holding events: this server doesn't answer Hello, so it is older than sdk-android $SDK_VERSION " +
-                    "supports. They are kept (up to 1000) and sent once the server is upgraded. " +
+                "holding events: this server doesn't answer CheckCompatibility, so it is older than sdk-android " +
+                    "$SDK_VERSION supports. They are kept (up to 1000) and sent once the server is upgraded. " +
                     "https://compat.pugs.dev/#sdk-android",
-                "holding identify: this server doesn't answer Hello, so it is older than sdk-android " +
+                "holding identify: this server doesn't answer CheckCompatibility, so it is older than sdk-android " +
                     "$SDK_VERSION supports. The latest identify is kept and sent once the server is upgraded. " +
                     "https://compat.pugs.dev/#sdk-android",
             ),
             logger.errors,
         )
-        // An answer, not a failure: nothing says Hello failed.
+        // An answer, not a failure: nothing says CheckCompatibility failed.
         assertEquals(emptyList(), logger.warnings)
     }
 
@@ -280,12 +280,15 @@ class HelloTest {
 
         val warning = logger.entries.single { it.level == "warn" }
         assertEquals(
-            "Hello failed (unavailable: scripted); nothing is sent until the server answers. Retrying in 5000 ms; " +
-                "until it answers, failures are logged at debug level",
+            "CheckCompatibility failed (unavailable: scripted); nothing is sent until the server answers. " +
+                "Retrying in 5000 ms; until it answers, failures are logged at debug level",
             warning.message,
         )
         assertEquals(RpcCode.UNAVAILABLE, (warning.throwable as TransportException).code)
-        assertEquals(listOf("Hello failed (deadline_exceeded: scripted); retrying in 10000 ms"), logger.debugs)
+        assertEquals(
+            listOf("CheckCompatibility failed (deadline_exceeded: scripted); retrying in 10000 ms"),
+            logger.debugs,
+        )
     }
 
     @Test
@@ -300,7 +303,7 @@ class HelloTest {
         scheduler.runCurrent()
 
         assertTrue(hello.allows(EVENTS))
-        assertEquals(listOf("Hello failed (unavailable: scripted); retrying in 5000 ms"), logger.debugs)
+        assertEquals(listOf("CheckCompatibility failed (unavailable: scripted); retrying in 5000 ms"), logger.debugs)
         assertEquals(emptyList(), logger.warnings)
         // It retries on the failure backoff.
         scheduler.advanceTimeBy(5_000)
@@ -638,7 +641,7 @@ class HelloTest {
         const val HOUR = 3_600_000L
         const val QUEUE_CAP = 1000
 
-        // public.protocol.v1.Status, by wire number.
+        // public.protocol.v1.PackageStatus, by wire number.
         const val SERVED = 1
         const val DEPRECATED = 2
         const val DISABLED = 3

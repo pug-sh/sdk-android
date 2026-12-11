@@ -17,7 +17,7 @@ internal interface Transport {
 
     /**
      * Asks which packages the server serves, without the API key. Throws [TransportException] for every
-     * failure; a server older than Hello answers [RpcCode.UNIMPLEMENTED].
+     * failure; a server older than CheckCompatibility answers [RpcCode.UNIMPLEMENTED].
      */
     suspend fun hello(request: HelloRequest): HelloResponse
 }

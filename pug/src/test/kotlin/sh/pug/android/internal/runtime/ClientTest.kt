@@ -1262,7 +1262,7 @@ class ClientTest {
         const val HOUR = 3_600_000L
         const val HOLD_RECHECK_MS = 300_000L
 
-        // public.protocol.v1.Status, by wire number.
+        // public.protocol.v1.PackageStatus, by wire number.
         const val SERVED = 1
         const val DISABLED = 3
     }

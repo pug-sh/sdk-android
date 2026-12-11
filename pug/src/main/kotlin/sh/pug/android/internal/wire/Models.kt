@@ -52,7 +52,7 @@ internal data class BatchCreateResponse(
 
 internal data class InvalidEvent(val index: Long, val violations: List<String>)
 
-/** What the SDK asks the server's Hello: its name, its release, and the minor each package needs. */
+/** What the SDK asks the server's CheckCompatibility: its name, its release, and the minor each package needs. */
 internal data class HelloRequest(val sdk: String, val sdkVersion: String, val requires: Map<String, Int>)
 
 /** The server's answer to Hello: each package it knows, in the server's order. */

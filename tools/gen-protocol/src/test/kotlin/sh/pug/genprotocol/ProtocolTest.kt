@@ -77,7 +77,7 @@ class ProtocolTest {
 
     @Test
     fun `refuses a removed package`() {
-        val removed = entry("sdk.events.v1", 1).put("status", "STATUS_REMOVED")
+        val removed = entry("sdk.events.v1", 1).put("status", "PACKAGE_STATUS_REMOVED")
 
         val error =
             assertFailsWith<ProtocolException> {
@@ -92,7 +92,7 @@ class ProtocolTest {
 
     @Test
     fun `refuses a package with no minor or minor 0`() {
-        val noMinor = JSONObject().put("name", "sdk.events.v1").put("status", "STATUS_SERVED")
+        val noMinor = JSONObject().put("name", "sdk.events.v1").put("status", "PACKAGE_STATUS_SERVED")
         val minorZero = entry("sdk.events.v1", 0)
         val protocol = protocolJson(requires = listOf("sdk.events.v1"))
 
@@ -148,7 +148,7 @@ class ProtocolTest {
     }
 
     private fun entry(name: String, minor: Int): JSONObject =
-        JSONObject().put("name", name).put("minor", minor).put("status", "STATUS_SERVED")
+        JSONObject().put("name", name).put("minor", minor).put("status", "PACKAGE_STATUS_SERVED")
 
     private fun file(name: String, vararg entries: JSONObject): JSONObject = JSONObject()
         .put("name", name)

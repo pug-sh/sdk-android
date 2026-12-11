@@ -7,7 +7,7 @@ class PackagesTest {
     @Test
     fun `packageOf reads the package from an RPC path`() {
         assertEquals("sdk.events.v1", packageOf("/sdk.events.v1.EventsService/BatchCreate"))
-        assertEquals("public.protocol.v1", packageOf("/public.protocol.v1.ProtocolService/Hello"))
+        assertEquals("public.protocol.v1", packageOf("/public.protocol.v1.ProtocolService/CheckCompatibility"))
     }
 
     @Test

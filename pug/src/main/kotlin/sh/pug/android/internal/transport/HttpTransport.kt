@@ -65,12 +65,15 @@ internal class HttpTransport(
         val body = encode { Wire.encodeHelloRequest(request) }
         val response = unary(HELLO_PATH, body, batchTimeoutMillis, withApiKey = false)
         if (response.isCut) {
-            throw TransportException(RpcCode.UNAVAILABLE, "the server's Hello answer was cut off at the size cap")
+            throw TransportException(
+                RpcCode.UNAVAILABLE,
+                "the server's CheckCompatibility answer was cut off at the size cap",
+            )
         }
         return try {
             Wire.decodeHelloResponse(response.body)
         } catch (e: ProtoDecodeException) {
-            throw TransportException(RpcCode.UNAVAILABLE, "could not decode the server's Hello answer", e)
+            throw TransportException(RpcCode.UNAVAILABLE, "could not decode the server's CheckCompatibility answer", e)
         }
     }
 
@@ -215,12 +218,12 @@ internal class HttpTransport(
         // Packages.kt reads each path's package from these.
         const val BATCH_CREATE_PATH = "/sdk.events.v1.EventsService/BatchCreate"
         const val IDENTIFY_PATH = "/sdk.profiles.v1.ProfilesSDKService/Identify"
-        const val HELLO_PATH = "/public.protocol.v1.ProtocolService/Hello"
+        const val HELLO_PATH = "/public.protocol.v1.ProtocolService/CheckCompatibility"
         private const val USER_AGENT = "pug-android/$SDK_VERSION"
 
         // A BatchCreate answer lists each event the server dropped as invalid with up to 11 violations,
         // which may quote a property key: about a megabyte for a full batch with short keys. A longer
-        // answer is cut off, and its batch still counts as delivered; a cut Hello answer is retried.
+        // answer is cut off, and its batch still counts as delivered; a cut CheckCompatibility answer is retried.
         private const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
         // Any other body is at best a Connect error's JSON, and a portal's page comes back on every retry.

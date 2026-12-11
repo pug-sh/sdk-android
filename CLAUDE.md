@@ -99,10 +99,10 @@ form). Storage defaults to files under `noBackupFilesDir/pug/`.
   when that brings no fresh answer. `Client` keeps the latest identify while `sdk.profiles.v1`
   holds.
 - `internal/protocol/`: `Hello` is the gate (the spec's section 9): once state is restored, and only
-  while consent is granted and dry run is off, it asks the server's `Hello`, one ask at a time, and
-  decides per package whether it may run, logging a hold once at error, its end at info and a
-  deprecation once. It is confined to the worker like the rest of `Client`: its timers, its ask in
-  flight and its change listeners, which run there after every settled ask, failures included.
+  while consent is granted and dry run is off, it asks the server's `CheckCompatibility`, one ask at
+  a time, and decides per package whether it may run, logging a hold once at error, its end at info
+  and a deprecation once. It is confined to the worker like the rest of `Client`: its timers, its
+  ask in flight and its change listeners, which run there after every settled ask, failures included.
   Teardown starts with `close()`: nothing more is asked and the ask in flight ends, so destroy
   never waits for `Hello`, while the last answer still decides the final flush.
   `EventDispatcher` sees it only through `Gate` (`allows`, `recheck`), which `FakeGate` stands in

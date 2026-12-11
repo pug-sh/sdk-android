@@ -409,7 +409,7 @@ class HttpTransportTest {
         assertEquals(HelloResponse(listOf(ProtocolPackage("sdk.events.v1", 2, 1, ""))), answer)
         val request = assertNotNull(server.takeRequest(1, TimeUnit.SECONDS))
         assertEquals("POST", request.method)
-        assertEquals("/public.protocol.v1.ProtocolService/Hello", request.url.encodedPath)
+        assertEquals("/public.protocol.v1.ProtocolService/CheckCompatibility", request.url.encodedPath)
         assertEquals("application/proto", request.headers["Content-Type"])
         assertEquals("1", request.headers["Connect-Protocol-Version"])
         assertEquals("pug-android/$SDK_VERSION", request.headers["User-Agent"])

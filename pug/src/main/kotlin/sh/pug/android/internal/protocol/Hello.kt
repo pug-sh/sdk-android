@@ -22,7 +22,7 @@ private const val FIVE_MINUTES_MS = 300_000L
 private const val HOUR_MS = 3_600_000L
 private const val JITTER = 0.2
 
-// public.protocol.v1.Status. A status is kept as its number, so one newer than this release reads as
+// public.protocol.v1.PackageStatus. A status is kept as its number, so one newer than this release reads as
 // unknown rather than failing to decode.
 private const val STATUS_SERVED = 1
 private const val STATUS_DEPRECATED = 2
@@ -143,7 +143,8 @@ internal class Hello(
                 try {
                     Answer.Packages(transport.hello(request).packages)
                 } catch (e: TransportException) {
-                    // Only Unimplemented means the server is older than Hello; anything else is a failure to retry.
+                    // Only Unimplemented means the server is older than CheckCompatibility; anything else is a
+                    // failure to retry.
                     if (e.code != RpcCode.UNIMPLEMENTED) {
                         land { retryLater(e) }
                         return@launch
@@ -176,12 +177,12 @@ internal class Hello(
         val delayMs = retryDelayMs()
         if (answer == null && failures == 1) {
             logger.warn(
-                "Hello failed (${failure.detail}); nothing is sent until the server answers. " +
+                "CheckCompatibility failed (${failure.detail}); nothing is sent until the server answers. " +
                     "Retrying in $delayMs ms; until it answers, failures are logged at debug level",
                 failure,
             )
         } else {
-            logger.debug("Hello failed (${failure.detail}); retrying in $delayMs ms")
+            logger.debug("CheckCompatibility failed (${failure.detail}); retrying in $delayMs ms")
         }
         schedule(delayMs)
     }
@@ -224,7 +225,10 @@ internal class Hello(
                 null -> return Verdict.Waiting
 
                 Answer.NoHello ->
-                    return olderServer(pkg, "this server doesn't answer Hello, so it is older than $SDK supports")
+                    return olderServer(
+                        pkg,
+                        "this server doesn't answer CheckCompatibility, so it is older than $SDK supports",
+                    )
 
                 is Answer.Packages -> answer.packages
             }
@@ -251,7 +255,8 @@ internal class Hello(
         }
     }
 
-    // Behind, missing or older than Hello: what is held waits for a server upgrade. Links the SDK's anchor.
+    // Behind, missing or older than CheckCompatibility: what is held waits for a server upgrade. Links
+    // the SDK's anchor.
     private fun olderServer(pkg: String, facts: String) =
         Verdict.Holds("holding ${operation(pkg)}: $facts. ${kept(pkg)} $COMPAT$SDK_NAME")
 
@@ -271,8 +276,12 @@ internal class Hello(
     private fun deprecation(entry: ProtocolPackage): String {
         val pkg = entry.name
         val notice =
-            if (entry.sunset.isEmpty()) "has deprecated $pkg" else "will stop serving $pkg after ${entry.sunset}"
-        return "this server $notice; upgrade $SDK_NAME. $COMPAT$pkg"
+            if (entry.sunset.isEmpty()) {
+                "this server has deprecated $pkg"
+            } else {
+                "pug releases from ${entry.sunset} may stop serving $pkg"
+            }
+        return "$notice; upgrade $SDK_NAME. $COMPAT$pkg"
     }
 
     private fun schedule(delayMs: Long) {
@@ -305,7 +314,8 @@ internal class Hello(
     private sealed interface Answer {
         class Packages(val packages: List<ProtocolPackage>) : Answer
 
-        // Hello itself answered Unimplemented: the server is older than Hello, and every package holds.
+        // CheckCompatibility itself answered Unimplemented: the server is older than it, and every package
+        // holds.
         data object NoHello : Answer
     }
 
