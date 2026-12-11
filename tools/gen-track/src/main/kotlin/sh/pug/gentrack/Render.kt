@@ -109,7 +109,7 @@ private fun StringBuilder.eventClass(event: Event) {
     val required = event.fields.filter { it.required }.map { "`${it.parameter}`" }
     val doc =
         wrap(
-            "The `${event.kind}` event, for `Pug.track(event)`. From Kotlin, `Pug.track.${event.method}(…)` takes " +
+            "The `${event.kind}` event, for `Pug.track(event)`. From Kotlin, `Pug.track.${event.method}(...)` takes " +
                 "the same properties as named arguments.",
             "",
         ).toMutableList()

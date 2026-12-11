@@ -5,7 +5,7 @@ package sh.pug.android.events
 import sh.pug.android.internal.event.WellKnownEvents
 
 /**
- * The `add_to_cart` event, for `Pug.track(event)`. From Kotlin, `Pug.track.addToCart(…)` takes the same properties as
+ * The `add_to_cart` event, for `Pug.track(event)`. From Kotlin, `Pug.track.addToCart(...)` takes the same properties as
  * named arguments.
  *
  * `productId` is required: tracking the event without it logs a warning.
@@ -33,7 +33,7 @@ public class AddToCartEvent : WellKnownEvent(WellKnownEvents.ADD_TO_CART, "AddTo
 }
 
 /**
- * The `api_key_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.apiKeyCreated(…)` takes the same
+ * The `api_key_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.apiKeyCreated(...)` takes the same
  * properties as named arguments.
  */
 public class ApiKeyCreatedEvent : WellKnownEvent(WellKnownEvents.API_KEY_CREATED, "ApiKeyCreatedEvent") {
@@ -47,7 +47,7 @@ public class ApiKeyCreatedEvent : WellKnownEvent(WellKnownEvents.API_KEY_CREATED
 }
 
 /**
- * The `api_key_revoked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.apiKeyRevoked(…)` takes the same
+ * The `api_key_revoked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.apiKeyRevoked(...)` takes the same
  * properties as named arguments.
  */
 public class ApiKeyRevokedEvent : WellKnownEvent(WellKnownEvents.API_KEY_REVOKED, "ApiKeyRevokedEvent") {
@@ -61,8 +61,8 @@ public class ApiKeyRevokedEvent : WellKnownEvent(WellKnownEvents.API_KEY_REVOKED
 }
 
 /**
- * The `app_crashed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.appCrashed(…)` takes the same properties as
- * named arguments.
+ * The `app_crashed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.appCrashed(...)` takes the same properties
+ * as named arguments.
  */
 public class AppCrashedEvent : WellKnownEvent(WellKnownEvents.APP_CRASHED, "AppCrashedEvent") {
     public fun errorMessage(errorMessage: String?): AppCrashedEvent = apply { values[0] = errorMessage }
@@ -73,7 +73,7 @@ public class AppCrashedEvent : WellKnownEvent(WellKnownEvents.APP_CRASHED, "AppC
 }
 
 /**
- * The `audio_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioCompleted(…)` takes the same
+ * The `audio_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioCompleted(...)` takes the same
  * properties as named arguments.
  *
  * `audioId` is required: tracking the event without it logs a warning.
@@ -85,8 +85,8 @@ public class AudioCompletedEvent : WellKnownEvent(WellKnownEvents.AUDIO_COMPLETE
 }
 
 /**
- * The `audio_pause` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioPause(…)` takes the same properties as
- * named arguments.
+ * The `audio_pause` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioPause(...)` takes the same properties
+ * as named arguments.
  *
  * `audioId` is required: tracking the event without it logs a warning.
  */
@@ -100,7 +100,7 @@ public class AudioPauseEvent : WellKnownEvent(WellKnownEvents.AUDIO_PAUSE, "Audi
 }
 
 /**
- * The `audio_play` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioPlay(…)` takes the same properties as
+ * The `audio_play` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioPlay(...)` takes the same properties as
  * named arguments.
  *
  * `audioId` is required: tracking the event without it logs a warning.
@@ -115,7 +115,7 @@ public class AudioPlayEvent : WellKnownEvent(WellKnownEvents.AUDIO_PLAY, "AudioP
 }
 
 /**
- * The `audio_seeked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioSeeked(…)` takes the same properties
+ * The `audio_seeked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioSeeked(...)` takes the same properties
  * as named arguments.
  *
  * `audioId` is required: tracking the event without it logs a warning.
@@ -133,8 +133,8 @@ public class AudioSeekedEvent : WellKnownEvent(WellKnownEvents.AUDIO_SEEKED, "Au
 }
 
 /**
- * The `audio_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioStarted(…)` takes the same properties
- * as named arguments.
+ * The `audio_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.audioStarted(...)` takes the same
+ * properties as named arguments.
  *
  * `audioId` is required: tracking the event without it logs a warning.
  */
@@ -145,8 +145,8 @@ public class AudioStartedEvent : WellKnownEvent(WellKnownEvents.AUDIO_STARTED, "
 }
 
 /**
- * The `cart_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.cartViewed(…)` takes the same properties as
- * named arguments.
+ * The `cart_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.cartViewed(...)` takes the same properties
+ * as named arguments.
  */
 public class CartViewedEvent : WellKnownEvent(WellKnownEvents.CART_VIEWED, "CartViewedEvent") {
     public fun cartId(cartId: String?): CartViewedEvent = apply { values[0] = cartId }
@@ -161,8 +161,8 @@ public class CartViewedEvent : WellKnownEvent(WellKnownEvents.CART_VIEWED, "Cart
 }
 
 /**
- * The `chat_archived` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatArchived(…)` takes the same properties
- * as named arguments.
+ * The `chat_archived` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatArchived(...)` takes the same
+ * properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  */
@@ -175,8 +175,8 @@ public class ChatArchivedEvent : WellKnownEvent(WellKnownEvents.CHAT_ARCHIVED, "
 }
 
 /**
- * The `chat_attachment_downloaded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatAttachmentDownloaded(…)`
- * takes the same properties as named arguments.
+ * The `chat_attachment_downloaded` event, for `Pug.track(event)`. From Kotlin,
+ * `Pug.track.chatAttachmentDownloaded(...)` takes the same properties as named arguments.
  *
  * `conversationId` and `attachmentId` are required: tracking the event with any of them missing logs a warning.
  */
@@ -200,7 +200,7 @@ public class ChatAttachmentDownloadedEvent :
 }
 
 /**
- * The `chat_attachment_uploaded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatAttachmentUploaded(…)`
+ * The `chat_attachment_uploaded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatAttachmentUploaded(...)`
  * takes the same properties as named arguments.
  *
  * `conversationId` and `attachmentId` are required: tracking the event with any of them missing logs a warning.
@@ -225,7 +225,7 @@ public class ChatAttachmentUploadedEvent :
 }
 
 /**
- * The `chat_call_joined` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallJoined(…)` takes the same
+ * The `chat_call_joined` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallJoined(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` and `callId` are required: tracking the event with any of them missing logs a warning.
@@ -241,7 +241,7 @@ public class ChatCallJoinedEvent : WellKnownEvent(WellKnownEvents.CHAT_CALL_JOIN
 }
 
 /**
- * The `chat_call_left` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallLeft(…)` takes the same
+ * The `chat_call_left` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallLeft(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` and `callId` are required: tracking the event with any of them missing logs a warning.
@@ -260,8 +260,8 @@ public class ChatCallLeftEvent : WellKnownEvent(WellKnownEvents.CHAT_CALL_LEFT, 
 }
 
 /**
- * The `chat_call_recording_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallRecordingStarted(…)`
- * takes the same properties as named arguments.
+ * The `chat_call_recording_started` event, for `Pug.track(event)`. From Kotlin,
+ * `Pug.track.chatCallRecordingStarted(...)` takes the same properties as named arguments.
  *
  * `conversationId` and `callId` are required: tracking the event with any of them missing logs a warning.
  */
@@ -276,7 +276,7 @@ public class ChatCallRecordingStartedEvent :
 }
 
 /**
- * The `chat_call_screen_shared` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallScreenShared(…)` takes
+ * The `chat_call_screen_shared` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallScreenShared(...)` takes
  * the same properties as named arguments.
  *
  * `conversationId` and `callId` are required: tracking the event with any of them missing logs a warning.
@@ -291,7 +291,7 @@ public class ChatCallScreenSharedEvent :
 }
 
 /**
- * The `chat_call_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallStarted(…)` takes the same
+ * The `chat_call_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCallStarted(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` and `callId` are required: tracking the event with any of them missing logs a warning.
@@ -307,7 +307,7 @@ public class ChatCallStartedEvent : WellKnownEvent(WellKnownEvents.CHAT_CALL_STA
 }
 
 /**
- * The `chat_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCreated(…)` takes the same properties
+ * The `chat_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatCreated(...)` takes the same properties
  * as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -323,7 +323,7 @@ public class ChatCreatedEvent : WellKnownEvent(WellKnownEvents.CHAT_CREATED, "Ch
 }
 
 /**
- * The `chat_deleted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatDeleted(…)` takes the same properties
+ * The `chat_deleted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatDeleted(...)` takes the same properties
  * as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -339,8 +339,8 @@ public class ChatDeletedEvent : WellKnownEvent(WellKnownEvents.CHAT_DELETED, "Ch
 }
 
 /**
- * The `chat_joined` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatJoined(…)` takes the same properties as
- * named arguments.
+ * The `chat_joined` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatJoined(...)` takes the same properties
+ * as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  */
@@ -353,7 +353,7 @@ public class ChatJoinedEvent : WellKnownEvent(WellKnownEvents.CHAT_JOINED, "Chat
 }
 
 /**
- * The `chat_left` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatLeft(…)` takes the same properties as
+ * The `chat_left` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatLeft(...)` takes the same properties as
  * named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -369,7 +369,7 @@ public class ChatLeftEvent : WellKnownEvent(WellKnownEvents.CHAT_LEFT, "ChatLeft
 }
 
 /**
- * The `chat_member_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberAdded(…)` takes the same
+ * The `chat_member_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberAdded(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` and `memberId` are required: tracking the event with any of them missing logs a warning.
@@ -385,7 +385,7 @@ public class ChatMemberAddedEvent : WellKnownEvent(WellKnownEvents.CHAT_MEMBER_A
 }
 
 /**
- * The `chat_member_muted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberMuted(…)` takes the same
+ * The `chat_member_muted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberMuted(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` and `memberId` are required: tracking the event with any of them missing logs a warning.
@@ -405,8 +405,8 @@ public class ChatMemberMutedEvent : WellKnownEvent(WellKnownEvents.CHAT_MEMBER_M
 }
 
 /**
- * The `chat_member_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberRemoved(…)` takes the same
- * properties as named arguments.
+ * The `chat_member_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberRemoved(...)` takes the
+ * same properties as named arguments.
  *
  * `conversationId` and `memberId` are required: tracking the event with any of them missing logs a warning.
  */
@@ -421,8 +421,8 @@ public class ChatMemberRemovedEvent : WellKnownEvent(WellKnownEvents.CHAT_MEMBER
 }
 
 /**
- * The `chat_member_role_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberRoleChanged(…)` takes
- * the same properties as named arguments.
+ * The `chat_member_role_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMemberRoleChanged(...)`
+ * takes the same properties as named arguments.
  *
  * `conversationId`, `memberId` and `newRole` are required: tracking the event with any of them missing logs a warning.
  */
@@ -440,7 +440,7 @@ public class ChatMemberRoleChangedEvent :
 }
 
 /**
- * The `chat_message_deleted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageDeleted(…)` takes the
+ * The `chat_message_deleted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageDeleted(...)` takes the
  * same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -463,8 +463,8 @@ public class ChatMessageDeletedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSA
 }
 
 /**
- * The `chat_message_edited` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageEdited(…)` takes the same
- * properties as named arguments.
+ * The `chat_message_edited` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageEdited(...)` takes the
+ * same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  *
@@ -488,8 +488,8 @@ public class ChatMessageEditedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAG
 }
 
 /**
- * The `chat_message_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageFailed(…)` takes the same
- * properties as named arguments.
+ * The `chat_message_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageFailed(...)` takes the
+ * same properties as named arguments.
  *
  * `conversationId` and `reason` are required: tracking the event with any of them missing logs a warning.
  */
@@ -511,8 +511,8 @@ public class ChatMessageFailedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAG
 }
 
 /**
- * The `chat_message_pinned` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessagePinned(…)` takes the same
- * properties as named arguments.
+ * The `chat_message_pinned` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessagePinned(...)` takes the
+ * same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  */
@@ -532,7 +532,7 @@ public class ChatMessagePinnedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAG
 }
 
 /**
- * The `chat_message_read` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageRead(…)` takes the same
+ * The `chat_message_read` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageRead(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -553,8 +553,8 @@ public class ChatMessageReadEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAGE_
 }
 
 /**
- * The `chat_message_received` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageReceived(…)` takes the
- * same properties as named arguments.
+ * The `chat_message_received` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageReceived(...)` takes
+ * the same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  */
@@ -582,7 +582,7 @@ public class ChatMessageReceivedEvent :
 }
 
 /**
- * The `chat_message_sent` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageSent(…)` takes the same
+ * The `chat_message_sent` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageSent(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -609,8 +609,8 @@ public class ChatMessageSentEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAGE_
 }
 
 /**
- * The `chat_message_unpinned` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageUnpinned(…)` takes the
- * same properties as named arguments.
+ * The `chat_message_unpinned` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatMessageUnpinned(...)` takes
+ * the same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  */
@@ -631,8 +631,8 @@ public class ChatMessageUnpinnedEvent :
 }
 
 /**
- * The `chat_reaction_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatReactionAdded(…)` takes the same
- * properties as named arguments.
+ * The `chat_reaction_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatReactionAdded(...)` takes the
+ * same properties as named arguments.
  *
  * `conversationId` and `reaction` are required: tracking the event with any of them missing logs a warning.
  *
@@ -653,8 +653,8 @@ public class ChatReactionAddedEvent : WellKnownEvent(WellKnownEvents.CHAT_REACTI
 }
 
 /**
- * The `chat_reaction_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatReactionRemoved(…)` takes the
- * same properties as named arguments.
+ * The `chat_reaction_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatReactionRemoved(...)` takes
+ * the same properties as named arguments.
  *
  * `conversationId` and `reaction` are required: tracking the event with any of them missing logs a warning.
  *
@@ -675,8 +675,8 @@ public class ChatReactionRemovedEvent :
 }
 
 /**
- * The `chat_typing_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatTypingStarted(…)` takes the same
- * properties as named arguments.
+ * The `chat_typing_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatTypingStarted(...)` takes the
+ * same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  */
@@ -690,8 +690,8 @@ public class ChatTypingStartedEvent : WellKnownEvent(WellKnownEvents.CHAT_TYPING
 }
 
 /**
- * The `chat_typing_stopped` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatTypingStopped(…)` takes the same
- * properties as named arguments.
+ * The `chat_typing_stopped` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatTypingStopped(...)` takes the
+ * same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
  */
@@ -705,7 +705,7 @@ public class ChatTypingStoppedEvent : WellKnownEvent(WellKnownEvents.CHAT_TYPING
 }
 
 /**
- * The `chat_unarchived` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatUnarchived(…)` takes the same
+ * The `chat_unarchived` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatUnarchived(...)` takes the same
  * properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -719,7 +719,7 @@ public class ChatUnarchivedEvent : WellKnownEvent(WellKnownEvents.CHAT_UNARCHIVE
 }
 
 /**
- * The `chat_user_blocked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatUserBlocked(…)` takes the same
+ * The `chat_user_blocked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.chatUserBlocked(...)` takes the same
  * properties as named arguments.
  *
  * `userId` is required: tracking the event without it logs a warning.
@@ -733,7 +733,7 @@ public class ChatUserBlockedEvent : WellKnownEvent(WellKnownEvents.CHAT_USER_BLO
 }
 
 /**
- * The `checkout_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.checkoutStarted(…)` takes the same
+ * The `checkout_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.checkoutStarted(...)` takes the same
  * properties as named arguments.
  */
 public class CheckoutStartedEvent : WellKnownEvent(WellKnownEvents.CHECKOUT_STARTED, "CheckoutStartedEvent") {
@@ -753,8 +753,8 @@ public class CheckoutStartedEvent : WellKnownEvent(WellKnownEvents.CHECKOUT_STAR
 }
 
 /**
- * The `checkout_step_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.checkoutStepCompleted(…)` takes
- * the same properties as named arguments.
+ * The `checkout_step_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.checkoutStepCompleted(...)`
+ * takes the same properties as named arguments.
  *
  * `checkoutId` and `step` are required: tracking the event with any of them missing logs a warning.
  */
@@ -770,7 +770,7 @@ public class CheckoutStepCompletedEvent :
 }
 
 /**
- * The `coupon_applied` event, for `Pug.track(event)`. From Kotlin, `Pug.track.couponApplied(…)` takes the same
+ * The `coupon_applied` event, for `Pug.track(event)`. From Kotlin, `Pug.track.couponApplied(...)` takes the same
  * properties as named arguments.
  *
  * `couponId` is required: tracking the event without it logs a warning.
@@ -790,7 +790,7 @@ public class CouponAppliedEvent : WellKnownEvent(WellKnownEvents.COUPON_APPLIED,
 }
 
 /**
- * The `coupon_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.couponRemoved(…)` takes the same
+ * The `coupon_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.couponRemoved(...)` takes the same
  * properties as named arguments.
  *
  * `couponId` is required: tracking the event without it logs a warning.
@@ -812,7 +812,7 @@ public class CouponRemovedEvent : WellKnownEvent(WellKnownEvents.COUPON_REMOVED,
 }
 
 /**
- * The `error_occurred` event, for `Pug.track(event)`. From Kotlin, `Pug.track.errorOccurred(…)` takes the same
+ * The `error_occurred` event, for `Pug.track(event)`. From Kotlin, `Pug.track.errorOccurred(...)` takes the same
  * properties as named arguments.
  *
  * `errorCode` is required: tracking the event without it logs a warning.
@@ -838,7 +838,7 @@ public class ErrorOccurredEvent : WellKnownEvent(WellKnownEvents.ERROR_OCCURRED,
 }
 
 /**
- * The `export_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.exportCompleted(…)` takes the same
+ * The `export_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.exportCompleted(...)` takes the same
  * properties as named arguments.
  *
  * `exportId` is required: tracking the event without it logs a warning.
@@ -854,7 +854,7 @@ public class ExportCompletedEvent : WellKnownEvent(WellKnownEvents.EXPORT_COMPLE
 }
 
 /**
- * The `export_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.exportStarted(…)` takes the same
+ * The `export_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.exportStarted(...)` takes the same
  * properties as named arguments.
  *
  * `exportId` is required: tracking the event without it logs a warning.
@@ -868,7 +868,7 @@ public class ExportStartedEvent : WellKnownEvent(WellKnownEvents.EXPORT_STARTED,
 }
 
 /**
- * The `feature_used` event, for `Pug.track(event)`. From Kotlin, `Pug.track.featureUsed(…)` takes the same properties
+ * The `feature_used` event, for `Pug.track(event)`. From Kotlin, `Pug.track.featureUsed(...)` takes the same properties
  * as named arguments.
  *
  * `featureId` is required: tracking the event without it logs a warning.
@@ -882,8 +882,8 @@ public class FeatureUsedEvent : WellKnownEvent(WellKnownEvents.FEATURE_USED, "Fe
 }
 
 /**
- * The `feedback_submitted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.feedbackSubmitted(…)` takes the same
- * properties as named arguments.
+ * The `feedback_submitted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.feedbackSubmitted(...)` takes the
+ * same properties as named arguments.
  */
 public class FeedbackSubmittedEvent : WellKnownEvent(WellKnownEvents.FEEDBACK_SUBMITTED, "FeedbackSubmittedEvent") {
     public fun feedbackId(feedbackId: String?): FeedbackSubmittedEvent = apply { values[0] = feedbackId }
@@ -897,7 +897,7 @@ public class FeedbackSubmittedEvent : WellKnownEvent(WellKnownEvents.FEEDBACK_SU
 }
 
 /**
- * The `file_downloaded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.fileDownloaded(…)` takes the same
+ * The `file_downloaded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.fileDownloaded(...)` takes the same
  * properties as named arguments.
  *
  * `fileId` is required: tracking the event without it logs a warning.
@@ -916,8 +916,8 @@ public class FileDownloadedEvent : WellKnownEvent(WellKnownEvents.FILE_DOWNLOADE
 }
 
 /**
- * The `file_uploaded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.fileUploaded(…)` takes the same properties
- * as named arguments.
+ * The `file_uploaded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.fileUploaded(...)` takes the same
+ * properties as named arguments.
  *
  * `fileId` is required: tracking the event without it logs a warning.
  */
@@ -935,7 +935,7 @@ public class FileUploadedEvent : WellKnownEvent(WellKnownEvents.FILE_UPLOADED, "
 }
 
 /**
- * The `filter_applied` event, for `Pug.track(event)`. From Kotlin, `Pug.track.filterApplied(…)` takes the same
+ * The `filter_applied` event, for `Pug.track(event)`. From Kotlin, `Pug.track.filterApplied(...)` takes the same
  * properties as named arguments.
  *
  * `key` is required: tracking the event without it logs a warning.
@@ -949,7 +949,7 @@ public class FilterAppliedEvent : WellKnownEvent(WellKnownEvents.FILTER_APPLIED,
 }
 
 /**
- * The `form_start` event, for `Pug.track(event)`. From Kotlin, `Pug.track.formStart(…)` takes the same properties as
+ * The `form_start` event, for `Pug.track(event)`. From Kotlin, `Pug.track.formStart(...)` takes the same properties as
  * named arguments.
  *
  * `formId` is required: tracking the event without it logs a warning.
@@ -963,8 +963,8 @@ public class FormStartEvent : WellKnownEvent(WellKnownEvents.FORM_START, "FormSt
 }
 
 /**
- * The `form_submit` event, for `Pug.track(event)`. From Kotlin, `Pug.track.formSubmit(…)` takes the same properties as
- * named arguments.
+ * The `form_submit` event, for `Pug.track(event)`. From Kotlin, `Pug.track.formSubmit(...)` takes the same properties
+ * as named arguments.
  *
  * `formId` is required: tracking the event without it logs a warning.
  */
@@ -979,8 +979,8 @@ public class FormSubmitEvent : WellKnownEvent(WellKnownEvents.FORM_SUBMIT, "Form
 }
 
 /**
- * The `help_article_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.helpArticleViewed(…)` takes the same
- * properties as named arguments.
+ * The `help_article_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.helpArticleViewed(...)` takes the
+ * same properties as named arguments.
  *
  * `articleId` is required: tracking the event without it logs a warning.
  */
@@ -995,8 +995,8 @@ public class HelpArticleViewedEvent : WellKnownEvent(WellKnownEvents.HELP_ARTICL
 }
 
 /**
- * The `integration_connected` event, for `Pug.track(event)`. From Kotlin, `Pug.track.integrationConnected(…)` takes the
- * same properties as named arguments.
+ * The `integration_connected` event, for `Pug.track(event)`. From Kotlin, `Pug.track.integrationConnected(...)` takes
+ * the same properties as named arguments.
  *
  * `integrationType` is required: tracking the event without it logs a warning.
  */
@@ -1011,7 +1011,7 @@ public class IntegrationConnectedEvent :
 }
 
 /**
- * The `integration_disconnected` event, for `Pug.track(event)`. From Kotlin, `Pug.track.integrationDisconnected(…)`
+ * The `integration_disconnected` event, for `Pug.track(event)`. From Kotlin, `Pug.track.integrationDisconnected(...)`
  * takes the same properties as named arguments.
  *
  * `integrationType` is required: tracking the event without it logs a warning.
@@ -1029,7 +1029,7 @@ public class IntegrationDisconnectedEvent :
 }
 
 /**
- * The `invite_accepted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.inviteAccepted(…)` takes the same
+ * The `invite_accepted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.inviteAccepted(...)` takes the same
  * properties as named arguments.
  */
 public class InviteAcceptedEvent : WellKnownEvent(WellKnownEvents.INVITE_ACCEPTED, "InviteAcceptedEvent") {
@@ -1050,8 +1050,8 @@ public class InviteAcceptedEvent : WellKnownEvent(WellKnownEvents.INVITE_ACCEPTE
 }
 
 /**
- * The `invite_sent` event, for `Pug.track(event)`. From Kotlin, `Pug.track.inviteSent(…)` takes the same properties as
- * named arguments.
+ * The `invite_sent` event, for `Pug.track(event)`. From Kotlin, `Pug.track.inviteSent(...)` takes the same properties
+ * as named arguments.
  */
 public class InviteSentEvent : WellKnownEvent(WellKnownEvents.INVITE_SENT, "InviteSentEvent") {
     public fun inviteId(inviteId: String?): InviteSentEvent = apply { values[0] = inviteId }
@@ -1071,7 +1071,7 @@ public class InviteSentEvent : WellKnownEvent(WellKnownEvents.INVITE_SENT, "Invi
 }
 
 /**
- * The `invoice_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.invoiceFailed(…)` takes the same
+ * The `invoice_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.invoiceFailed(...)` takes the same
  * properties as named arguments.
  *
  * `invoiceId` is required: tracking the event without it logs a warning.
@@ -1095,7 +1095,7 @@ public class InvoiceFailedEvent : WellKnownEvent(WellKnownEvents.INVOICE_FAILED,
 }
 
 /**
- * The `invoice_paid` event, for `Pug.track(event)`. From Kotlin, `Pug.track.invoicePaid(…)` takes the same properties
+ * The `invoice_paid` event, for `Pug.track(event)`. From Kotlin, `Pug.track.invoicePaid(...)` takes the same properties
  * as named arguments.
  *
  * `invoiceId` is required: tracking the event without it logs a warning.
@@ -1117,7 +1117,7 @@ public class InvoicePaidEvent : WellKnownEvent(WellKnownEvents.INVOICE_PAID, "In
 }
 
 /**
- * The `mfa_disabled` event, for `Pug.track(event)`. From Kotlin, `Pug.track.mfaDisabled(…)` takes the same properties
+ * The `mfa_disabled` event, for `Pug.track(event)`. From Kotlin, `Pug.track.mfaDisabled(...)` takes the same properties
  * as named arguments.
  *
  * Common method values: "totp", "sms", "email", "webauthn", "backup_codes".
@@ -1129,8 +1129,8 @@ public class MfaDisabledEvent : WellKnownEvent(WellKnownEvents.MFA_DISABLED, "Mf
 }
 
 /**
- * The `mfa_enabled` event, for `Pug.track(event)`. From Kotlin, `Pug.track.mfaEnabled(…)` takes the same properties as
- * named arguments.
+ * The `mfa_enabled` event, for `Pug.track(event)`. From Kotlin, `Pug.track.mfaEnabled(...)` takes the same properties
+ * as named arguments.
  *
  * Common method values: "totp", "sms", "email", "webauthn", "backup_codes".
  */
@@ -1141,7 +1141,7 @@ public class MfaEnabledEvent : WellKnownEvent(WellKnownEvents.MFA_ENABLED, "MfaE
 }
 
 /**
- * The `notification_clicked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.notificationClicked(…)` takes the
+ * The `notification_clicked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.notificationClicked(...)` takes the
  * same properties as named arguments.
  *
  * `campaignId` is required: tracking the event without it logs a warning.
@@ -1157,7 +1157,7 @@ public class NotificationClickedEvent :
 }
 
 /**
- * The `notification_dismissed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.notificationDismissed(…)` takes
+ * The `notification_dismissed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.notificationDismissed(...)` takes
  * the same properties as named arguments.
  *
  * `campaignId` is required: tracking the event without it logs a warning.
@@ -1173,8 +1173,8 @@ public class NotificationDismissedEvent :
 }
 
 /**
- * The `notification_received` event, for `Pug.track(event)`. From Kotlin, `Pug.track.notificationReceived(…)` takes the
- * same properties as named arguments.
+ * The `notification_received` event, for `Pug.track(event)`. From Kotlin, `Pug.track.notificationReceived(...)` takes
+ * the same properties as named arguments.
  *
  * `campaignId` is required: tracking the event without it logs a warning.
  */
@@ -1189,8 +1189,8 @@ public class NotificationReceivedEvent :
 }
 
 /**
- * The `nps_submitted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.npsSubmitted(…)` takes the same properties
- * as named arguments.
+ * The `nps_submitted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.npsSubmitted(...)` takes the same
+ * properties as named arguments.
  */
 public class NpsSubmittedEvent : WellKnownEvent(WellKnownEvents.NPS_SUBMITTED, "NpsSubmittedEvent") {
     public fun score(score: Int): NpsSubmittedEvent = apply { values[0] = score }
@@ -1202,7 +1202,7 @@ public class NpsSubmittedEvent : WellKnownEvent(WellKnownEvents.NPS_SUBMITTED, "
 }
 
 /**
- * The `order_refunded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.orderRefunded(…)` takes the same
+ * The `order_refunded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.orderRefunded(...)` takes the same
  * properties as named arguments.
  *
  * `orderId` is required: tracking the event without it logs a warning.
@@ -1220,7 +1220,7 @@ public class OrderRefundedEvent : WellKnownEvent(WellKnownEvents.ORDER_REFUNDED,
 }
 
 /**
- * The `payment_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentFailed(…)` takes the same
+ * The `payment_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentFailed(...)` takes the same
  * properties as named arguments.
  */
 public class PaymentFailedEvent : WellKnownEvent(WellKnownEvents.PAYMENT_FAILED, "PaymentFailedEvent") {
@@ -1244,7 +1244,7 @@ public class PaymentFailedEvent : WellKnownEvent(WellKnownEvents.PAYMENT_FAILED,
 }
 
 /**
- * The `payment_method_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentMethodAdded(…)` takes the
+ * The `payment_method_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentMethodAdded(...)` takes the
  * same properties as named arguments.
  */
 public class PaymentMethodAddedEvent : WellKnownEvent(WellKnownEvents.PAYMENT_METHOD_ADDED, "PaymentMethodAddedEvent") {
@@ -1258,7 +1258,7 @@ public class PaymentMethodAddedEvent : WellKnownEvent(WellKnownEvents.PAYMENT_ME
 }
 
 /**
- * The `payment_method_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentMethodRemoved(…)` takes
+ * The `payment_method_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentMethodRemoved(...)` takes
  * the same properties as named arguments.
  */
 public class PaymentMethodRemovedEvent :
@@ -1273,7 +1273,7 @@ public class PaymentMethodRemovedEvent :
 }
 
 /**
- * The `payment_succeeded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentSucceeded(…)` takes the same
+ * The `payment_succeeded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentSucceeded(...)` takes the same
  * properties as named arguments.
  */
 public class PaymentSucceededEvent : WellKnownEvent(WellKnownEvents.PAYMENT_SUCCEEDED, "PaymentSucceededEvent") {
@@ -1295,8 +1295,8 @@ public class PaymentSucceededEvent : WellKnownEvent(WellKnownEvents.PAYMENT_SUCC
 }
 
 /**
- * The `product_list_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.productListViewed(…)` takes the same
- * properties as named arguments.
+ * The `product_list_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.productListViewed(...)` takes the
+ * same properties as named arguments.
  *
  * `listId` is required: tracking the event without it logs a warning.
  *
@@ -1316,7 +1316,7 @@ public class ProductListViewedEvent : WellKnownEvent(WellKnownEvents.PRODUCT_LIS
 }
 
 /**
- * The `product_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.productViewed(…)` takes the same
+ * The `product_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.productViewed(...)` takes the same
  * properties as named arguments.
  *
  * `productId` is required: tracking the event without it logs a warning.
@@ -1340,8 +1340,8 @@ public class ProductViewedEvent : WellKnownEvent(WellKnownEvents.PRODUCT_VIEWED,
 }
 
 /**
- * The `purchase` event, for `Pug.track(event)`. From Kotlin, `Pug.track.purchase(…)` takes the same properties as named
- * arguments.
+ * The `purchase` event, for `Pug.track(event)`. From Kotlin, `Pug.track.purchase(...)` takes the same properties as
+ * named arguments.
  *
  * Fires once per successful order, after payment is confirmed. Common
  * `payment_method` values: "card", "apple_pay", "google_pay", "paypal",
@@ -1372,7 +1372,7 @@ public class PurchaseEvent : WellKnownEvent(WellKnownEvents.PURCHASE, "PurchaseE
 }
 
 /**
- * The `recommendation_clicked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.recommendationClicked(…)` takes
+ * The `recommendation_clicked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.recommendationClicked(...)` takes
  * the same properties as named arguments.
  *
  * `recommendationId` and `itemId` are required: tracking the event with any of them missing logs a warning.
@@ -1392,8 +1392,8 @@ public class RecommendationClickedEvent :
 }
 
 /**
- * The `recommendation_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.recommendationViewed(…)` takes the
- * same properties as named arguments.
+ * The `recommendation_viewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.recommendationViewed(...)` takes
+ * the same properties as named arguments.
  *
  * `recommendationId` is required: tracking the event without it logs a warning.
  */
@@ -1412,8 +1412,8 @@ public class RecommendationViewedEvent :
 }
 
 /**
- * The `refund_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.refundFailed(…)` takes the same properties
- * as named arguments.
+ * The `refund_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.refundFailed(...)` takes the same
+ * properties as named arguments.
  *
  * `orderId` is required: tracking the event without it logs a warning.
  */
@@ -1432,7 +1432,7 @@ public class RefundFailedEvent : WellKnownEvent(WellKnownEvents.REFUND_FAILED, "
 }
 
 /**
- * The `remove_from_cart` event, for `Pug.track(event)`. From Kotlin, `Pug.track.removeFromCart(…)` takes the same
+ * The `remove_from_cart` event, for `Pug.track(event)`. From Kotlin, `Pug.track.removeFromCart(...)` takes the same
  * properties as named arguments.
  *
  * `productId` is required: tracking the event without it logs a warning.
@@ -1460,7 +1460,7 @@ public class RemoveFromCartEvent : WellKnownEvent(WellKnownEvents.REMOVE_FROM_CA
 }
 
 /**
- * The `scroll` event, for `Pug.track(event)`. From Kotlin, `Pug.track.scroll(…)` takes the same properties as named
+ * The `scroll` event, for `Pug.track(event)`. From Kotlin, `Pug.track.scroll(...)` takes the same properties as named
  * arguments.
  */
 public class ScrollEvent : WellKnownEvent(WellKnownEvents.SCROLL, "ScrollEvent") {
@@ -1472,7 +1472,7 @@ public class ScrollEvent : WellKnownEvent(WellKnownEvents.SCROLL, "ScrollEvent")
 }
 
 /**
- * The `search` event, for `Pug.track(event)`. From Kotlin, `Pug.track.search(…)` takes the same properties as named
+ * The `search` event, for `Pug.track(event)`. From Kotlin, `Pug.track.search(...)` takes the same properties as named
  * arguments.
  *
  * `query` is required: tracking the event without it logs a warning.
@@ -1484,8 +1484,8 @@ public class SearchEvent : WellKnownEvent(WellKnownEvents.SEARCH, "SearchEvent")
 }
 
 /**
- * The `search_result_clicked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.searchResultClicked(…)` takes the
- * same properties as named arguments.
+ * The `search_result_clicked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.searchResultClicked(...)` takes
+ * the same properties as named arguments.
  *
  * `query` and `resultId` are required: tracking the event with any of them missing logs a warning.
  */
@@ -1501,7 +1501,7 @@ public class SearchResultClickedEvent :
 }
 
 /**
- * The `share` event, for `Pug.track(event)`. From Kotlin, `Pug.track.share(…)` takes the same properties as named
+ * The `share` event, for `Pug.track(event)`. From Kotlin, `Pug.track.share(...)` takes the same properties as named
  * arguments.
  *
  * Common `content_type` values: "article", "product", "image", "video",
@@ -1520,7 +1520,7 @@ public class ShareEvent : WellKnownEvent(WellKnownEvents.SHARE, "ShareEvent") {
 }
 
 /**
- * The `signin` event, for `Pug.track(event)`. From Kotlin, `Pug.track.signin(…)` takes the same properties as named
+ * The `signin` event, for `Pug.track(event)`. From Kotlin, `Pug.track.signin(...)` takes the same properties as named
  * arguments.
  *
  * `method` is how the person signed in. Common values: "email", "google",
@@ -1533,7 +1533,7 @@ public class SigninEvent : WellKnownEvent(WellKnownEvents.SIGNIN, "SigninEvent")
 }
 
 /**
- * The `signup` event, for `Pug.track(event)`. From Kotlin, `Pug.track.signup(…)` takes the same properties as named
+ * The `signup` event, for `Pug.track(event)`. From Kotlin, `Pug.track.signup(...)` takes the same properties as named
  * arguments.
  *
  * `method` is how the person signed up. Common values: "email", "google",
@@ -1546,7 +1546,7 @@ public class SignupEvent : WellKnownEvent(WellKnownEvents.SIGNUP, "SignupEvent")
 }
 
 /**
- * The `sort_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.sortChanged(…)` takes the same properties
+ * The `sort_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.sortChanged(...)` takes the same properties
  * as named arguments.
  *
  * `key` is required: tracking the event without it logs a warning.
@@ -1560,8 +1560,8 @@ public class SortChangedEvent : WellKnownEvent(WellKnownEvents.SORT_CHANGED, "So
 }
 
 /**
- * The `subscription_canceled` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionCanceled(…)` takes the
- * same properties as named arguments.
+ * The `subscription_canceled` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionCanceled(...)` takes
+ * the same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
  */
@@ -1579,7 +1579,7 @@ public class SubscriptionCanceledEvent :
 }
 
 /**
- * The `subscription_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionChanged(…)` takes the
+ * The `subscription_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionChanged(...)` takes the
  * same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
@@ -1601,7 +1601,7 @@ public class SubscriptionChangedEvent :
 }
 
 /**
- * The `subscription_paused` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionPaused(…)` takes the
+ * The `subscription_paused` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionPaused(...)` takes the
  * same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
@@ -1619,7 +1619,7 @@ public class SubscriptionPausedEvent : WellKnownEvent(WellKnownEvents.SUBSCRIPTI
 }
 
 /**
- * The `subscription_renewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionRenewed(…)` takes the
+ * The `subscription_renewed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionRenewed(...)` takes the
  * same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
@@ -1640,7 +1640,7 @@ public class SubscriptionRenewedEvent :
 }
 
 /**
- * The `subscription_resumed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionResumed(…)` takes the
+ * The `subscription_resumed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionResumed(...)` takes the
  * same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
@@ -1659,7 +1659,7 @@ public class SubscriptionResumedEvent :
 }
 
 /**
- * The `subscription_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionStarted(…)` takes the
+ * The `subscription_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionStarted(...)` takes the
  * same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
@@ -1680,8 +1680,8 @@ public class SubscriptionStartedEvent :
 }
 
 /**
- * The `subscription_trial_will_end` event, for `Pug.track(event)`. From Kotlin, `Pug.track.subscriptionTrialWillEnd(…)`
- * takes the same properties as named arguments.
+ * The `subscription_trial_will_end` event, for `Pug.track(event)`. From Kotlin,
+ * `Pug.track.subscriptionTrialWillEnd(...)` takes the same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
  *
@@ -1703,7 +1703,7 @@ public class SubscriptionTrialWillEndEvent :
 }
 
 /**
- * The `support_chat_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.supportChatStarted(…)` takes the
+ * The `support_chat_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.supportChatStarted(...)` takes the
  * same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
@@ -1718,7 +1718,7 @@ public class SupportChatStartedEvent : WellKnownEvent(WellKnownEvents.SUPPORT_CH
 }
 
 /**
- * The `support_ticket_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.supportTicketCreated(…)` takes
+ * The `support_ticket_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.supportTicketCreated(...)` takes
  * the same properties as named arguments.
  *
  * `ticketId` is required: tracking the event without it logs a warning.
@@ -1735,8 +1735,8 @@ public class SupportTicketCreatedEvent :
 }
 
 /**
- * The `support_ticket_resolved` event, for `Pug.track(event)`. From Kotlin, `Pug.track.supportTicketResolved(…)` takes
- * the same properties as named arguments.
+ * The `support_ticket_resolved` event, for `Pug.track(event)`. From Kotlin, `Pug.track.supportTicketResolved(...)`
+ * takes the same properties as named arguments.
  *
  * `ticketId` is required: tracking the event without it logs a warning.
  */
@@ -1751,7 +1751,7 @@ public class SupportTicketResolvedEvent :
 }
 
 /**
- * The `survey_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.surveyCompleted(…)` takes the same
+ * The `survey_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.surveyCompleted(...)` takes the same
  * properties as named arguments.
  *
  * `surveyId` is required: tracking the event without it logs a warning.
@@ -1765,7 +1765,7 @@ public class SurveyCompletedEvent : WellKnownEvent(WellKnownEvents.SURVEY_COMPLE
 }
 
 /**
- * The `survey_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.surveyStarted(…)` takes the same
+ * The `survey_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.surveyStarted(...)` takes the same
  * properties as named arguments.
  *
  * `surveyId` is required: tracking the event without it logs a warning.
@@ -1777,7 +1777,7 @@ public class SurveyStartedEvent : WellKnownEvent(WellKnownEvents.SURVEY_STARTED,
 }
 
 /**
- * The `trial_converted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.trialConverted(…)` takes the same
+ * The `trial_converted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.trialConverted(...)` takes the same
  * properties as named arguments.
  *
  * `amount` is the price of the plan the trial converted to. The first charge
@@ -1800,8 +1800,8 @@ public class TrialConvertedEvent : WellKnownEvent(WellKnownEvents.TRIAL_CONVERTE
 }
 
 /**
- * The `trial_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.trialStarted(…)` takes the same properties
- * as named arguments.
+ * The `trial_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.trialStarted(...)` takes the same
+ * properties as named arguments.
  */
 public class TrialStartedEvent : WellKnownEvent(WellKnownEvents.TRIAL_STARTED, "TrialStartedEvent") {
     public fun trialId(trialId: String?): TrialStartedEvent = apply { values[0] = trialId }
@@ -1814,7 +1814,7 @@ public class TrialStartedEvent : WellKnownEvent(WellKnownEvents.TRIAL_STARTED, "
 }
 
 /**
- * The `video_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoCompleted(…)` takes the same
+ * The `video_completed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoCompleted(...)` takes the same
  * properties as named arguments.
  *
  * `videoId` is required: tracking the event without it logs a warning.
@@ -1826,8 +1826,8 @@ public class VideoCompletedEvent : WellKnownEvent(WellKnownEvents.VIDEO_COMPLETE
 }
 
 /**
- * The `video_pause` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoPause(…)` takes the same properties as
- * named arguments.
+ * The `video_pause` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoPause(...)` takes the same properties
+ * as named arguments.
  *
  * `videoId` is required: tracking the event without it logs a warning.
  */
@@ -1841,7 +1841,7 @@ public class VideoPauseEvent : WellKnownEvent(WellKnownEvents.VIDEO_PAUSE, "Vide
 }
 
 /**
- * The `video_play` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoPlay(…)` takes the same properties as
+ * The `video_play` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoPlay(...)` takes the same properties as
  * named arguments.
  *
  * `videoId` is required: tracking the event without it logs a warning.
@@ -1856,7 +1856,7 @@ public class VideoPlayEvent : WellKnownEvent(WellKnownEvents.VIDEO_PLAY, "VideoP
 }
 
 /**
- * The `video_seeked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoSeeked(…)` takes the same properties
+ * The `video_seeked` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoSeeked(...)` takes the same properties
  * as named arguments.
  *
  * `videoId` is required: tracking the event without it logs a warning.
@@ -1874,8 +1874,8 @@ public class VideoSeekedEvent : WellKnownEvent(WellKnownEvents.VIDEO_SEEKED, "Vi
 }
 
 /**
- * The `video_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoStarted(…)` takes the same properties
- * as named arguments.
+ * The `video_started` event, for `Pug.track(event)`. From Kotlin, `Pug.track.videoStarted(...)` takes the same
+ * properties as named arguments.
  *
  * `videoId` is required: tracking the event without it logs a warning.
  */
@@ -1886,7 +1886,7 @@ public class VideoStartedEvent : WellKnownEvent(WellKnownEvents.VIDEO_STARTED, "
 }
 
 /**
- * The `wishlist_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.wishlistAdded(…)` takes the same
+ * The `wishlist_added` event, for `Pug.track(event)`. From Kotlin, `Pug.track.wishlistAdded(...)` takes the same
  * properties as named arguments.
  *
  * `productId` is required: tracking the event without it logs a warning.
@@ -1910,7 +1910,7 @@ public class WishlistAddedEvent : WellKnownEvent(WellKnownEvents.WISHLIST_ADDED,
 }
 
 /**
- * The `wishlist_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.wishlistRemoved(…)` takes the same
+ * The `wishlist_removed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.wishlistRemoved(...)` takes the same
  * properties as named arguments.
  *
  * `productId` is required: tracking the event without it logs a warning.
@@ -1934,7 +1934,7 @@ public class WishlistRemovedEvent : WellKnownEvent(WellKnownEvents.WISHLIST_REMO
 }
 
 /**
- * The `workspace_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceCreated(…)` takes the same
+ * The `workspace_created` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceCreated(...)` takes the same
  * properties as named arguments.
  *
  * `workspaceId` is required: tracking the event without it logs a warning.
@@ -1948,7 +1948,7 @@ public class WorkspaceCreatedEvent : WellKnownEvent(WellKnownEvents.WORKSPACE_CR
 }
 
 /**
- * The `workspace_deleted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceDeleted(…)` takes the same
+ * The `workspace_deleted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceDeleted(...)` takes the same
  * properties as named arguments.
  *
  * `workspaceId` is required: tracking the event without it logs a warning.
@@ -1962,7 +1962,7 @@ public class WorkspaceDeletedEvent : WellKnownEvent(WellKnownEvents.WORKSPACE_DE
 }
 
 /**
- * The `workspace_joined` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceJoined(…)` takes the same
+ * The `workspace_joined` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceJoined(...)` takes the same
  * properties as named arguments.
  *
  * `workspaceId` is required: tracking the event without it logs a warning.
@@ -1976,7 +1976,7 @@ public class WorkspaceJoinedEvent : WellKnownEvent(WellKnownEvents.WORKSPACE_JOI
 }
 
 /**
- * The `workspace_role_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceRoleChanged(…)` takes
+ * The `workspace_role_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceRoleChanged(...)` takes
  * the same properties as named arguments.
  *
  * `workspaceId`, `memberId` and `newRole` are required: tracking the event with any of them missing logs a warning.
@@ -1995,8 +1995,8 @@ public class WorkspaceRoleChangedEvent :
 }
 
 /**
- * The `workspace_settings_updated` event, for `Pug.track(event)`. From Kotlin, `Pug.track.workspaceSettingsUpdated(…)`
- * takes the same properties as named arguments.
+ * The `workspace_settings_updated` event, for `Pug.track(event)`. From Kotlin,
+ * `Pug.track.workspaceSettingsUpdated(...)` takes the same properties as named arguments.
  *
  * `workspaceId` and `setting` are required: tracking the event with any of them missing logs a warning.
  */
