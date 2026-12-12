@@ -237,8 +237,8 @@ Pug.destroy()        // Stop the SDK after a final flush of at most ten seconds.
 ```
 
 Events queued before `reset()` keep the user they were tracked for, and `reset()` sends them without
-waiting for the next batch. `destroy()` keeps identity, persisted consent and undelivered events for the next
-`Pug.init`, which waits for the teardown to finish.
+waiting for the next batch. `destroy()` keeps identity, persisted consent, undelivered events and an
+`identify` the server can't take yet for the next `Pug.init`, which waits for the teardown to finish.
 
 ## Tracking consent
 
@@ -307,10 +307,10 @@ read for each event; the rest once per launch.
   now, or if the answer doesn't come. A batch the server accepts can still
   lose single events, such as one that breaks a validation rule: a warning gives the server's reasons
   and names the first three invalid events with the rules they broke.
-- Undelivered events, identity and consent are kept in files under the app's `noBackupFilesDir`,
-  so they survive restarts but are not restored onto another device by Auto Backup. Writes are
-  grouped and land within a second, and at once when the app leaves the foreground, on
-  `Pug.flush()` and on `Pug.destroy()`.
+- Undelivered events, an `identify` the server can't take yet, identity and consent are kept in
+  files under the app's `noBackupFilesDir`, so they survive restarts but are not restored onto
+  another device by Auto Backup. Writes are grouped and land within a second, and at once when the
+  app leaves the foreground, on `Pug.flush()` and on `Pug.destroy()`.
 - Requests are capped at 4 MiB. A single event over that, which only very large properties make, is
   dropped when tracked.
 - Pass `storage = MemoryStorage()` to keep nothing on the device, or your own `Storage`. If
@@ -330,7 +330,10 @@ otherwise lose, rather than send what the server would drop:
 - Events stay queued, up to `batchMaxQueueSize` (past that the oldest are dropped), and are sent
   once the server is upgraded. Like any undelivered event, they are kept on the device and survive
   restarts, unless you pass `storage = MemoryStorage()`.
-- `identify` keeps only the latest call, in memory, and sends it when the hold ends.
+- `identify` keeps only the latest call, and sends it when the hold ends. Like an undelivered event,
+  it is kept on the device and survives `Pug.destroy()` and restarts, and the next launch sends it
+  before any newer call. `reset()` removes it, and so does denying tracking consent, which drops
+  queued events too.
 - An error in the log says why, once, with a link to what to do about it:
 
   ```text
