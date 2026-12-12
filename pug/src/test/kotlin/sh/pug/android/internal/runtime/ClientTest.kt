@@ -1108,6 +1108,93 @@ class ClientTest {
     }
 
     @Test
+    fun `a restored identify goes before a newer one`() {
+        storeKeptIdentify()
+        val client = client()
+        client.identify("user-2", null)
+        transport.hold()
+
+        // Hello lets identify run: only the restored call goes, carrying the history it was made under.
+        scheduler.runCurrent()
+        assertEquals(listOf(IdentifyRequest("user-1", emptyMap(), "anon-1")), transport.identifies)
+
+        // Once it has landed, the newer call goes, without the anonymous id the restored call linked.
+        transport.releaseAll()
+        scheduler.runCurrent()
+
+        assertEquals(IdentifyRequest("user-2", emptyMap(), null), transport.identifies.last())
+        assertEquals(2, transport.identifies.size)
+        assertEquals("user-2", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a restored identify answered unimplemented stays first`() {
+        storeKeptIdentify()
+        val client = client()
+        client.identify("user-2", null)
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.answerNextHello(served())
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+
+        scheduler.runCurrent()
+        // The re-ask brought no answer: the restored call is kept, still first, and the newer one waits behind it.
+        assertEquals(listOf("user-1"), transport.identifies.map { it.externalId })
+        assertEquals(listOf("user-1", "user-2"), keptCalls().map { it.externalId })
+        assertEquals(emptyList(), logger.errors)
+
+        // Hello next settles on its failure backoff.
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1", "user-1", "user-2"), transport.identifies.map { it.externalId })
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a restored identify cut off by destroy goes again next launch`() {
+        storeKeptIdentify()
+        val client = client()
+        transport.hold()
+        scheduler.runCurrent()
+        assertEquals(1, transport.identifies.size)
+
+        // destroy waits its ten seconds for the call, then cancels it.
+        val destroyed = client.destroy()
+        scheduler.advanceTimeBy(TEARDOWN_TIMEOUT_MS)
+        scheduler.runCurrent()
+        assertTrue(destroyed.isCompleted)
+        assertEquals(listOf(StoredIdentify("user-1", emptyMap(), "anon-1")), keptCalls())
+
+        transport.releaseAll()
+        client(destroyed)
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1", "user-1"), transport.identifies.map { it.externalId })
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `destroy while the restored identify is in flight sends nothing more`() {
+        storeKeptIdentify()
+        val client = client()
+        client.identify("user-2", null)
+        transport.hold()
+        scheduler.runCurrent()
+
+        // The restored call lands while destroy waits for it: the newer call stays for the next launch.
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+        transport.releaseAll()
+        scheduler.runCurrent()
+
+        assertTrue(destroyed.isCompleted)
+        assertEquals(listOf("user-1"), transport.identifies.map { it.externalId })
+        assertEquals(listOf(StoredIdentify("user-2", emptyMap(), "anon-1")), keptCalls())
+        assertTrue("Keeping identify() for the next Pug.init()" in logger.debugs)
+    }
+
+    @Test
     fun `dryRun leaves a stored identify alone`() {
         storage.putString(keys.keptIdentify, STORED_IDENTIFY)
         val client = client { dryRun = true }
@@ -1385,6 +1472,12 @@ class ClientTest {
         ).also { it.start(previousTeardown) }
     }
 
+    // A launch whose predecessor kept identify("user-1"), made under the anonymous id it restores, anon-1.
+    private fun storeKeptIdentify() {
+        storage.putString(keys.profile, """{"anonymousId":"anon-1"}""")
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+    }
+
     // The identify() calls kept in storage for the next launch.
     private fun keptCalls(): List<StoredIdentify> =
         KeptIdentifyStore(storage, keys.keptIdentify, RecordingLogger().safe()).load()
@@ -1406,6 +1499,10 @@ class ClientTest {
         autoProperties = emptyMap(),
         customProperties = emptyMap(),
     )
+
+    // Hello's answer from a server that serves both packages.
+    private fun served() =
+        HelloResponse(listOf(ProtocolPackage(EVENTS, 1, SERVED, ""), ProtocolPackage(PROFILES, 1, SERVED, "")))
 
     // Hello's answer from a server that serves events but not yet profiles, so identify holds.
     private fun identifyHolds() = HelloResponse(listOf(ProtocolPackage(EVENTS, 1, SERVED, "")))

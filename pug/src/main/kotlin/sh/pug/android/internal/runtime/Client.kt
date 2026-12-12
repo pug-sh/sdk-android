@@ -114,12 +114,18 @@ internal class Client(
     private lateinit var deviceProperties: AutoProperties
     private var fileStorage: FileStorage? = null
     private var disposed = false
+
+    // From tearDown() on: a restored identify() that settles sends nothing after it.
+    private var closing = false
     private var identifyCalls = 0
     private var linkedIdentifyCall = 0
 
-    // The latest identify() while the server can't take it yet, sent once it can (spec 9.3), and its
-    // stored copy, which survives destroy and a killed process.
+    // The latest identify() while the server can't take it yet, sent once it can (spec 9.3), and a call
+    // restored from an earlier launch, which goes before it. Their stored copy survives destroy and a
+    // killed process; the restored call leaves it only once it settles.
     private var keptIdentify: PendingIdentify? = null
+    private var restoredIdentify: PendingIdentify? = null
+    private var restoredSending = false
     private lateinit var keptStore: KeptIdentifyStore
 
     // The app as the worker sees it: whether it is on screen, and whether this visit's app_open was
@@ -532,6 +538,7 @@ internal class Client(
     }
 
     private suspend fun tearDown() {
+        closing = true
         try {
             // Nothing is asked from here on, and an ask in flight ends, releasing a send waiting on its re-ask with
             // no fresh answer, so that send's batch is kept: destroy never waits for Hello.
@@ -552,7 +559,9 @@ internal class Client(
             fileStorage?.sync()
             val undelivered = dispatcher.undelivered
             if (undelivered > 0) logger.debug("Keeping ${eventCount(undelivered)} for the next Pug.init()")
-            if (keptIdentify != null) logger.debug("Keeping identify() for the next Pug.init()")
+            if (restoredIdentify != null || keptIdentify != null) {
+                logger.debug("Keeping identify() for the next Pug.init()")
+            }
             logger.debug("Pug was destroyed")
             root.cancel()
         }
@@ -657,12 +666,10 @@ internal class Client(
             logger.debug("dryRun: identify() was not sent")
             return
         }
-        val anonymousId = identity.anonymousId
-        // Only the first identify links the anonymous history to the user.
-        val request = IdentifyRequest(externalId, traits, anonymousId.takeIf { identity.externalId == null })
-        val identify = PendingIdentify(request, anonymousId, ++identifyCalls)
-        // The latest call stands: it replaces a kept one, and is kept itself while identify holds.
-        if (!hello.allows(PROFILES)) {
+        val identify = PendingIdentify(externalId, traits, identity.anonymousId, ++identifyCalls, restored = false)
+        // The latest call stands: it replaces a kept one, and is kept itself while identify holds or a
+        // restored call goes first.
+        if (!hello.allows(PROFILES) || restoredIdentify != null) {
             keep(identify)
             return
         }
@@ -671,18 +678,22 @@ internal class Client(
     }
 
     private fun launchIdentify(identify: PendingIdentify) {
+        val request = requestFor(identify)
         networkScope.launch {
             try {
-                transport.identify(identify.request)
+                transport.identify(request)
             } catch (e: CancellationException) {
+                // Cut off by destroy: a restored call is still stored, and goes again next launch.
                 throw e
             } catch (e: TransportException) {
                 if (e.code != RpcCode.UNIMPLEMENTED || !keptAfterUnimplemented(identify)) {
                     logger.error("identify() failed (${e.detail})", e)
+                    settled(identify)
                 }
                 return@launch
             } catch (t: Throwable) {
                 logger.error("identify() failed unexpectedly", t)
+                settled(identify)
                 return@launch
             }
             if (disposed) return@launch
@@ -696,23 +707,37 @@ internal class Client(
                     logger.debug("identify() finished after a later identify(); the later one stands")
 
                 else -> {
-                    identity.link(identify.request.externalId)
+                    identity.link(identify.externalId)
                     linkedIdentifyCall = identify.call
                     logger.debug("identify() succeeded")
                 }
             }
+            settled(identify)
         }
+    }
+
+    // Only the first identify() links the anonymous history to the user, so a call made under the current
+    // anonymous id leaves it out once one has linked it. Decided as the call is sent, since a kept or
+    // restored call can wait behind the call that links it.
+    private fun requestFor(identify: PendingIdentify): IdentifyRequest {
+        val anonymousId =
+            identify.anonymousId.takeUnless { identity.isCurrentAnonymousId(it) && identity.externalId != null }
+        return IdentifyRequest(identify.externalId, identify.traits, anonymousId)
     }
 
     // Answered unimplemented, the server may have changed under the app: Hello is asked again before
     // anything is dropped (spec 9.4). Returns false when a fresh answer lets identify run, so the call
     // failed. Otherwise it is kept: identify now holds, or the re-ask brought no answer, which leaves only
-    // the one the unimplemented contradicted. A reset(), an opt-out or a later identify() meanwhile settles
-    // it instead.
+    // the one the unimplemented contradicted. A reset(), an opt-out or, for a call this launch made, a later
+    // identify() meanwhile settles it instead.
     private suspend fun keptAfterUnimplemented(identify: PendingIdentify): Boolean {
         val fresh = hello.recheck()
         if (fresh && hello.allows(PROFILES)) return false
         when {
+            // A restored call stays first, and stored, for the next answer that lets identify run, unless a
+            // reset() or an opt-out dropped it meanwhile.
+            identify.restored -> if (restoredIdentify === identify) restoredSending = false
+
             !identity.isCurrentAnonymousId(identify.anonymousId) ->
                 logger.debug("identify() finished after the identity was reset; it was not applied")
 
@@ -726,35 +751,62 @@ internal class Client(
     }
 
     // Hello settled, answered or not: queued events go if they may, a parked batch with them, and so does a
-    // kept identify.
+    // kept identify, a restored one first.
     private fun helloChanged() {
         dispatcher.gateChanged()
-        val kept = keptIdentify ?: return
+        sendWaiting()
+    }
+
+    // Sends the identify() that waits once identify may run: a restored call, then the latest once the
+    // restored one settles. Nothing new goes once teardown has begun.
+    private fun sendWaiting() {
+        if (closing || restoredSending) return
+        val next = restoredIdentify ?: keptIdentify ?: return
         if (!hello.allows(PROFILES)) return
-        keep(null)
-        launchIdentify(kept)
+        if (next.restored) restoredSending = true else keep(null)
+        launchIdentify(next)
+    }
+
+    // A restored call that settled, sent or failed, leaves the store, and the latest call may follow it.
+    private fun settled(identify: PendingIdentify) {
+        if (restoredIdentify !== identify) return
+        restoredIdentify = null
+        restoredSending = false
+        save()
+        sendWaiting()
     }
 
     // The kept identify() changed, and so does the copy the next launch restores.
     private fun keep(identify: PendingIdentify?) {
         keptIdentify = identify
-        keptStore.save(listOfNotNull(identify?.stored()))
+        save()
     }
 
-    // A call an earlier launch kept, once consent's start-up purge has run, waits like any kept call.
+    // In the order the calls go: a restored one, then the latest.
+    private fun save() {
+        keptStore.save(listOfNotNull(restoredIdentify, keptIdentify).map { it.stored() })
+    }
+
+    // The calls an earlier launch kept, once consent's start-up purge has run, take this launch's first call
+    // numbers: the first goes before any other, and a second waits behind it as the latest.
     private fun restoreKeptIdentify() {
-        val stored = keptStore.load().lastOrNull() ?: return
-        val anonymousId = stored.anonymousId.takeIf { identity.externalId == null }
-        val request = IdentifyRequest(stored.externalId, stored.traits, anonymousId)
-        keptIdentify = PendingIdentify(request, stored.anonymousId, ++identifyCalls)
+        val calls = keptStore.load()
+        if (calls.isEmpty()) return
+        restoredIdentify = calls[0].pending(restored = true)
+        keptIdentify = calls.getOrNull(1)?.pending(restored = false)
         logger.debug("identify() from an earlier launch waits for the server")
     }
+
+    private fun StoredIdentify.pending(restored: Boolean) =
+        PendingIdentify(externalId, traits, anonymousId, ++identifyCalls, restored)
 
     // Storage may hold a call that memory doesn't, in a dryRun launch or before start-up restores it, so
     // the stored copy goes either way.
     private fun dropKeptIdentify(reason: String) {
         keptStore.save(emptyList())
-        if (keptIdentify == null) return
+        if (restoredIdentify == null && keptIdentify == null) return
+        restoredIdentify = null
+        restoredSending = false
         keptIdentify = null
         logger.debug("identify() was dropped: $reason while it waited for the server")
     }
@@ -784,9 +836,16 @@ internal class Client(
         override fun current(): Map<String, Any?> = emptyMap()
     }
 
-    // One identify() call: what it sends, the anonymous id it was made under, and its place among the calls.
-    private class PendingIdentify(val request: IdentifyRequest, val anonymousId: String, val call: Int) {
-        fun stored(): StoredIdentify = StoredIdentify(request.externalId, request.traits, anonymousId)
+    // One identify() call: what it sends, the anonymous id it was made under, its place among the calls, and
+    // whether an earlier launch made it.
+    private class PendingIdentify(
+        val externalId: String,
+        val traits: Map<String, JsonValue>,
+        val anonymousId: String,
+        val call: Int,
+        val restored: Boolean,
+    ) {
+        fun stored(): StoredIdentify = StoredIdentify(externalId, traits, anonymousId)
     }
 
     private inner class ConsentPurge : TrackingConsentController.Purge {
