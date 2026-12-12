@@ -11,11 +11,13 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.json.JSONArray
+import org.json.JSONObject
 import sh.pug.android.Logger
 import sh.pug.android.MemoryStorage
 import sh.pug.android.Options
@@ -26,6 +28,8 @@ import sh.pug.android.internal.FixedRandom
 import sh.pug.android.internal.RecordingLogger
 import sh.pug.android.internal.SequentialIds
 import sh.pug.android.internal.ThrowingStorage
+import sh.pug.android.internal.identity.KeptIdentifyStore
+import sh.pug.android.internal.identity.StoredIdentify
 import sh.pug.android.internal.isUuid
 import sh.pug.android.internal.platform.FakePlatform
 import sh.pug.android.internal.protocol.EVENTS
@@ -841,6 +845,7 @@ class ClientTest {
         client.identify("user-2", mapOf("plan" to "pro"))
         scheduler.runCurrent()
         assertEquals(emptyList(), transport.identifies)
+        assertEquals(listOf("user-2"), keptCalls().map { it.externalId })
         // The hold's re-check finds identify served.
         scheduler.advanceTimeBy(HOLD_RECHECK_MS)
         scheduler.runCurrent()
@@ -850,6 +855,7 @@ class ClientTest {
         assertEquals(mapOf("plan" to JsonValue.StringValue("pro")), sent.traits)
         assertNotNull(sent.anonymousId)
         assertEquals("user-2", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
     }
 
     @Test
@@ -1045,7 +1051,7 @@ class ClientTest {
     }
 
     @Test
-    fun `destroy drops a kept identify`() {
+    fun `a kept identify survives destroy`() {
         transport.answerNextHello(identifyHolds())
         val client = client()
         client.identify("user-1", null)
@@ -1056,7 +1062,148 @@ class ClientTest {
 
         assertTrue(destroyed.isCompleted)
         assertEquals(emptyList(), transport.identifies)
-        assertTrue("identify() was dropped: Pug was destroyed while it waited for the server" in logger.debugs)
+        val anonymousId = anonymousId()
+        assertEquals(listOf(StoredIdentify("user-1", emptyMap(), anonymousId)), keptCalls())
+        assertTrue("Keeping identify() for the next Pug.init()" in logger.debugs)
+
+        // The next launch, on a server that now takes identify.
+        client(destroyed)
+        scheduler.runCurrent()
+
+        val sent = transport.identifies.single()
+        assertEquals("user-1", sent.externalId)
+        assertEquals(anonymousId, sent.anonymousId)
+        assertTrue("identify() from an earlier launch waits for the server" in logger.debugs)
+        assertEquals("user-1", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a kept identify survives a killed process`() {
+        transport.answerNextHello(identifyHolds())
+        val killed = TestCoroutineScheduler()
+        val client = client(worker = StandardTestDispatcher(killed))
+        client.identify("user-1", null)
+        killed.runCurrent()
+        assertEquals(1, transport.helloRequests.size)
+
+        // The process dies holding the call: no destroy, and its worker never runs again.
+        client()
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1"), transport.identifies.map { it.externalId })
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `an unreadable stored identify is dropped`() {
+        storage.putString(keys.keptIdentify, "not json")
+
+        client()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+        assertTrue("A stored identify() could not be read; it was dropped" in logger.debugs)
+        assertEquals(emptyList(), transport.identifies)
+    }
+
+    @Test
+    fun `dryRun leaves a stored identify alone`() {
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+        val client = client { dryRun = true }
+        scheduler.runCurrent()
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        assertTrue(destroyed.isCompleted)
+        assertEquals(STORED_IDENTIFY, storage.getString(keys.keptIdentify))
+        assertFalse("identify() from an earlier launch waits for the server" in logger.debugs)
+        assertFalse("Keeping identify() for the next Pug.init()" in logger.debugs)
+    }
+
+    @Test
+    fun `reset() removes the stored identify`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        assertEquals(listOf("user-1"), keptCalls().map { it.externalId })
+
+        client.reset()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `reset() in a dryRun launch removes the stored identify`() {
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+        val client = client { dryRun = true }
+
+        // The call was never restored, so only storage holds it.
+        client.reset()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `an opt-out removes the stored identify`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        assertEquals(listOf("user-1"), keptCalls().map { it.externalId })
+
+        client.optOutTracking()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a recorded denial at start drops the stored identify`() {
+        storage.putString(keys.consent, "denied")
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+
+        client()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a denial by default at start drops the stored identify`() {
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+        val client = client { defaultTrackingConsent = DENIED }
+        scheduler.runCurrent()
+
+        // Consent granted later sends nothing the earlier launch kept.
+        client.optInTracking()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+        assertEquals(emptyList(), transport.identifies)
+    }
+
+    @Test
+    fun `a newer identify replaces the stored one`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        // Kept with no fresh answer, and stored.
+        assertEquals(listOf("user-1"), keptCalls().map { it.externalId })
+
+        // The last answer still lets identify run, so the newer call goes out in its place.
+        client.identify("user-2", null)
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+        assertEquals(listOf("user-1", "user-2"), transport.identifies.map { it.externalId })
     }
 
     @Test
@@ -1213,7 +1360,11 @@ class ClientTest {
         assertEquals(emptyList(), transport.identifies)
     }
 
-    private fun client(previousTeardown: Job? = null, configure: Options.Builder.() -> Unit = {}): Client {
+    private fun client(
+        previousTeardown: Job? = null,
+        worker: CoroutineDispatcher = this.worker,
+        configure: Options.Builder.() -> Unit = {},
+    ): Client {
         val options =
             Options("pub_key") {
                 logger = this@ClientTest.logger
@@ -1233,6 +1384,13 @@ class ClientTest {
             sdkInt = 26,
         ).also { it.start(previousTeardown) }
     }
+
+    // The identify() calls kept in storage for the next launch.
+    private fun keptCalls(): List<StoredIdentify> =
+        KeptIdentifyStore(storage, keys.keptIdentify, RecordingLogger().safe()).load()
+
+    private fun anonymousId(): String =
+        JSONObject(assertNotNull(storage.getString(keys.profile))).getString("anonymousId")
 
     private fun stored(): List<Event> {
         val array = JSONArray(assertNotNull(storage.getString(keys.queue)))
@@ -1261,6 +1419,10 @@ class ClientTest {
         const val START = 1_760_000_000_000L
         const val HOUR = 3_600_000L
         const val HOLD_RECHECK_MS = 300_000L
+
+        // identify("user-1") as an earlier launch stored it, made under anon-1.
+        const val STORED_IDENTIFY =
+            """{"format":1,"calls":[{"externalId":"user-1","traits":{},"anonymousId":"anon-1"}]}"""
 
         // public.protocol.v1.PackageStatus, by wire number.
         const val SERVED = 1

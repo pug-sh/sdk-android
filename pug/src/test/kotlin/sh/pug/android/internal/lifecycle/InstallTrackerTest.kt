@@ -75,6 +75,17 @@ class InstallTrackerTest {
     }
 
     @Test
+    fun `a stored identify is not prior activity`() {
+        val call = """{"externalId":"user-1","traits":{},"anonymousId":"anon-1"}"""
+        storage.putString(keys.keptIdentify, """{"format":1,"calls":[$call]}""")
+
+        tracker.check("1.0") { null }
+        tracker.emit(::capture)
+
+        assertEquals(listOf(APP_INSTALL), captured.map { it.first })
+    }
+
+    @Test
     fun `an event consent kept back waits for the next emit`() {
         tracker.check("1.0") { null }
 

@@ -32,6 +32,8 @@ import sh.pug.android.internal.event.PropertyMapper
 import sh.pug.android.internal.event.TraitsMapper
 import sh.pug.android.internal.event.WellKnownEvents
 import sh.pug.android.internal.identity.Identity
+import sh.pug.android.internal.identity.KeptIdentifyStore
+import sh.pug.android.internal.identity.StoredIdentify
 import sh.pug.android.internal.identity.reservedPrefixOf
 import sh.pug.android.internal.lifecycle.InstallTracker
 import sh.pug.android.internal.logging.SafeLogger
@@ -115,8 +117,10 @@ internal class Client(
     private var identifyCalls = 0
     private var linkedIdentifyCall = 0
 
-    // The latest identify() while the server can't take it yet, sent once it can (spec 9.3).
+    // The latest identify() while the server can't take it yet, sent once it can (spec 9.3), and its
+    // stored copy, which survives destroy and a killed process.
     private var keptIdentify: PendingIdentify? = null
+    private lateinit var keptStore: KeptIdentifyStore
 
     // The app as the worker sees it: whether it is on screen, and whether this visit's app_open was
     // captured, which app_close must follow (Flutter's captured-or-not contract).
@@ -323,7 +327,6 @@ internal class Client(
                     // The identity that saw this visit's app_open is gone; the next visit opens afresh.
                     opened = false
                     hello.pause()
-                    dropKeptIdentify("tracking consent was denied")
                 } else if (!wasGranted) {
                     if (!options.dryRun) hello.start()
                     // What a launch would have tracked, had consent allowed it then.
@@ -465,6 +468,7 @@ internal class Client(
         hello = Hello(transport, logger, scope, clock, random, options.batchMaxQueueSize)
         hello.onChange(::helloChanged)
         val queue = EventQueue(storage, keys.queue, logger, options.batchMaxQueueSize)
+        keptStore = KeptIdentifyStore(storage, keys.keptIdentify, logger)
         dispatcher =
             EventDispatcher(
                 queue,
@@ -477,6 +481,8 @@ internal class Client(
                 hello,
             )
         consent.enforceAtInit()
+        // A dryRun launch sends nothing, so it leaves an earlier launch's call stored for a real one.
+        if (!options.dryRun) restoreKeptIdentify()
         // Dated at init: the launch's app_open was dated on the main thread, and may precede this.
         installs.emit { kind, properties -> captureInstallEvent(kind, properties, startTime) }
         dispatcher.start()
@@ -543,10 +549,10 @@ internal class Client(
             disposed = true
             hello.destroy()
             dispatcher.dispose()
-            dropKeptIdentify("Pug was destroyed")
             fileStorage?.sync()
             val undelivered = dispatcher.undelivered
             if (undelivered > 0) logger.debug("Keeping ${eventCount(undelivered)} for the next Pug.init()")
+            if (keptIdentify != null) logger.debug("Keeping identify() for the next Pug.init()")
             logger.debug("Pug was destroyed")
             root.cancel()
         }
@@ -656,8 +662,12 @@ internal class Client(
         val request = IdentifyRequest(externalId, traits, anonymousId.takeIf { identity.externalId == null })
         val identify = PendingIdentify(request, anonymousId, ++identifyCalls)
         // The latest call stands: it replaces a kept one, and is kept itself while identify holds.
-        keptIdentify = null
-        if (hello.allows(PROFILES)) launchIdentify(identify) else keptIdentify = identify
+        if (!hello.allows(PROFILES)) {
+            keep(identify)
+            return
+        }
+        if (keptIdentify != null) keep(null)
+        launchIdentify(identify)
     }
 
     private fun launchIdentify(identify: PendingIdentify) {
@@ -710,7 +720,7 @@ internal class Client(
                 logger.debug("identify() finished after a later identify(); the later one stands")
 
             // The ask that settled the re-ask already ran the listener, so the call waits for the next one.
-            else -> keptIdentify = identify
+            else -> keep(identify)
         }
         return true
     }
@@ -721,11 +731,29 @@ internal class Client(
         dispatcher.gateChanged()
         val kept = keptIdentify ?: return
         if (!hello.allows(PROFILES)) return
-        keptIdentify = null
+        keep(null)
         launchIdentify(kept)
     }
 
+    // The kept identify() changed, and so does the copy the next launch restores.
+    private fun keep(identify: PendingIdentify?) {
+        keptIdentify = identify
+        keptStore.save(listOfNotNull(identify?.stored()))
+    }
+
+    // A call an earlier launch kept, once consent's start-up purge has run, waits like any kept call.
+    private fun restoreKeptIdentify() {
+        val stored = keptStore.load().lastOrNull() ?: return
+        val anonymousId = stored.anonymousId.takeIf { identity.externalId == null }
+        val request = IdentifyRequest(stored.externalId, stored.traits, anonymousId)
+        keptIdentify = PendingIdentify(request, stored.anonymousId, ++identifyCalls)
+        logger.debug("identify() from an earlier launch waits for the server")
+    }
+
+    // Storage may hold a call that memory doesn't, in a dryRun launch or before start-up restores it, so
+    // the stored copy goes either way.
     private fun dropKeptIdentify(reason: String) {
+        keptStore.save(emptyList())
         if (keptIdentify == null) return
         keptIdentify = null
         logger.debug("identify() was dropped: $reason while it waited for the server")
@@ -757,14 +785,18 @@ internal class Client(
     }
 
     // One identify() call: what it sends, the anonymous id it was made under, and its place among the calls.
-    private class PendingIdentify(val request: IdentifyRequest, val anonymousId: String, val call: Int)
+    private class PendingIdentify(val request: IdentifyRequest, val anonymousId: String, val call: Int) {
+        fun stored(): StoredIdentify = StoredIdentify(request.externalId, request.traits, anonymousId)
+    }
 
     private inner class ConsentPurge : TrackingConsentController.Purge {
         override val isIdentified: Boolean get() = identity.externalId != null
 
+        // A kept identify() goes with the events: a denial at start, recorded or by default, or an opt-out.
         override fun dropQueue() {
             val dropped = dispatcher.clear()
             if (dropped > 0) logger.debug("Dropped ${eventCount(dropped)} unsent: tracking consent is denied")
+            dropKeptIdentify("tracking consent was denied")
         }
 
         override fun forgetIdentity() {
