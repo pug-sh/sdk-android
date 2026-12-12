@@ -22,6 +22,7 @@ internal object WellKnownEvents {
         FieldSchema("category", STRING),
         FieldSchema("brand", STRING),
         FieldSchema("sku", STRING),
+        FieldSchema("productName", STRING),
     )
     val API_KEY_CREATED = EventSchema(
         Events.API_KEY_CREATED,
@@ -220,6 +221,7 @@ internal object WellKnownEvents {
         FieldSchema("conversationType", STRING),
         FieldSchema("reason", STRING),
         FieldSchema("threadId", STRING),
+        FieldSchema("messageType", STRING),
     )
     val CHAT_MESSAGE_EDITED = EventSchema(
         Events.CHAT_MESSAGE_EDITED,
@@ -228,6 +230,8 @@ internal object WellKnownEvents {
         FieldSchema("messageId", STRING),
         FieldSchema("conversationType", STRING),
         FieldSchema("threadId", STRING),
+        FieldSchema("messageType", STRING),
+        FieldSchema("characterCount", INT),
     )
     val CHAT_MESSAGE_FAILED = EventSchema(
         Events.CHAT_MESSAGE_FAILED,
@@ -237,6 +241,7 @@ internal object WellKnownEvents {
         FieldSchema("conversationType", STRING),
         FieldSchema("reason", STRING, required = true),
         FieldSchema("threadId", STRING),
+        FieldSchema("messageType", STRING),
     )
     val CHAT_MESSAGE_PINNED = EventSchema(
         Events.CHAT_MESSAGE_PINNED,
@@ -245,6 +250,7 @@ internal object WellKnownEvents {
         FieldSchema("messageId", STRING),
         FieldSchema("conversationType", STRING),
         FieldSchema("threadId", STRING),
+        FieldSchema("messageType", STRING),
     )
     val CHAT_MESSAGE_READ = EventSchema(
         Events.CHAT_MESSAGE_READ,
@@ -253,6 +259,7 @@ internal object WellKnownEvents {
         FieldSchema("messageId", STRING),
         FieldSchema("conversationType", STRING),
         FieldSchema("threadId", STRING),
+        FieldSchema("messageType", STRING),
     )
     val CHAT_MESSAGE_RECEIVED = EventSchema(
         Events.CHAT_MESSAGE_RECEIVED,
@@ -285,6 +292,7 @@ internal object WellKnownEvents {
         FieldSchema("messageId", STRING),
         FieldSchema("conversationType", STRING),
         FieldSchema("threadId", STRING),
+        FieldSchema("messageType", STRING),
     )
     val CHAT_REACTION_ADDED = EventSchema(
         Events.CHAT_REACTION_ADDED,
@@ -358,6 +366,8 @@ internal object WellKnownEvents {
         FieldSchema("couponCode", STRING),
         FieldSchema("cartId", STRING),
         FieldSchema("reason", STRING),
+        FieldSchema("discountAmount", DOUBLE),
+        FieldSchema("currency", STRING),
     )
     val EMAIL_VERIFIED = EventSchema(Events.EMAIL_VERIFIED, "emailVerified")
     val ERROR_OCCURRED = EventSchema(
@@ -478,6 +488,8 @@ internal object WellKnownEvents {
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
         FieldSchema("reason", STRING),
+        FieldSchema("planId", STRING),
+        FieldSchema("planName", STRING),
     )
     val INVOICE_PAID = EventSchema(
         Events.INVOICE_PAID,
@@ -486,6 +498,8 @@ internal object WellKnownEvents {
         FieldSchema("subscriptionId", STRING),
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
+        FieldSchema("planId", STRING),
+        FieldSchema("planName", STRING),
     )
     val MFA_DISABLED = EventSchema(Events.MFA_DISABLED, "mfaDisabled", FieldSchema("method", STRING))
     val MFA_ENABLED = EventSchema(Events.MFA_ENABLED, "mfaEnabled", FieldSchema("method", STRING))
@@ -532,6 +546,8 @@ internal object WellKnownEvents {
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
         FieldSchema("reason", STRING),
+        FieldSchema("planId", STRING),
+        FieldSchema("planName", STRING),
     )
     val PAYMENT_METHOD_ADDED = EventSchema(
         Events.PAYMENT_METHOD_ADDED,
@@ -553,6 +569,8 @@ internal object WellKnownEvents {
         FieldSchema("subscriptionId", STRING),
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
+        FieldSchema("planId", STRING),
+        FieldSchema("planName", STRING),
     )
     val PRODUCT_LIST_VIEWED = EventSchema(
         Events.PRODUCT_LIST_VIEWED,
@@ -584,6 +602,8 @@ internal object WellKnownEvents {
         FieldSchema("category", STRING),
         FieldSchema("brand", STRING),
         FieldSchema("sku", STRING),
+        FieldSchema("productName", STRING),
+        FieldSchema("paymentMethod", STRING),
     )
     val RECOMMENDATION_CLICKED = EventSchema(
         Events.RECOMMENDATION_CLICKED,
@@ -621,6 +641,7 @@ internal object WellKnownEvents {
         FieldSchema("category", STRING),
         FieldSchema("brand", STRING),
         FieldSchema("sku", STRING),
+        FieldSchema("productName", STRING),
     )
     private val SCREEN_VIEW = EventSchema(
         Events.SCREEN_VIEW,
@@ -637,10 +658,16 @@ internal object WellKnownEvents {
         FieldSchema("resultId", STRING, required = true),
         FieldSchema("index", INT),
     )
-    val SHARE = EventSchema(Events.SHARE, "share")
-    val SIGNIN = EventSchema(Events.SIGNIN, "signin")
+    val SHARE = EventSchema(
+        Events.SHARE,
+        "share",
+        FieldSchema("contentType", STRING),
+        FieldSchema("method", STRING),
+        FieldSchema("itemId", STRING),
+    )
+    val SIGNIN = EventSchema(Events.SIGNIN, "signin", FieldSchema("method", STRING))
     val SIGNOUT = EventSchema(Events.SIGNOUT, "signout")
-    val SIGNUP = EventSchema(Events.SIGNUP, "signup")
+    val SIGNUP = EventSchema(Events.SIGNUP, "signup", FieldSchema("method", STRING))
     val SORT_CHANGED = EventSchema(
         Events.SORT_CHANGED,
         "sortChanged",
@@ -653,6 +680,7 @@ internal object WellKnownEvents {
         FieldSchema("subscriptionId", STRING, required = true),
         FieldSchema("planId", STRING),
         FieldSchema("reason", STRING),
+        FieldSchema("planName", STRING),
     )
     val SUBSCRIPTION_CHANGED = EventSchema(
         Events.SUBSCRIPTION_CHANGED,
@@ -660,6 +688,8 @@ internal object WellKnownEvents {
         FieldSchema("subscriptionId", STRING, required = true),
         FieldSchema("previousPlanId", STRING),
         FieldSchema("newPlanId", STRING),
+        FieldSchema("previousPlanName", STRING),
+        FieldSchema("newPlanName", STRING),
     )
     val SUBSCRIPTION_PAUSED = EventSchema(
         Events.SUBSCRIPTION_PAUSED,
@@ -667,6 +697,7 @@ internal object WellKnownEvents {
         FieldSchema("subscriptionId", STRING, required = true),
         FieldSchema("planId", STRING),
         FieldSchema("reason", STRING),
+        FieldSchema("planName", STRING),
     )
     val SUBSCRIPTION_RENEWED = EventSchema(
         Events.SUBSCRIPTION_RENEWED,
@@ -675,6 +706,7 @@ internal object WellKnownEvents {
         FieldSchema("planId", STRING),
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
+        FieldSchema("planName", STRING),
     )
     val SUBSCRIPTION_RESUMED = EventSchema(
         Events.SUBSCRIPTION_RESUMED,
@@ -682,6 +714,7 @@ internal object WellKnownEvents {
         FieldSchema("subscriptionId", STRING, required = true),
         FieldSchema("planId", STRING),
         FieldSchema("reason", STRING),
+        FieldSchema("planName", STRING),
     )
     val SUBSCRIPTION_STARTED = EventSchema(
         Events.SUBSCRIPTION_STARTED,
@@ -690,6 +723,7 @@ internal object WellKnownEvents {
         FieldSchema("planId", STRING),
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
+        FieldSchema("planName", STRING),
     )
     val SUBSCRIPTION_TRIAL_WILL_END = EventSchema(
         Events.SUBSCRIPTION_TRIAL_WILL_END,
@@ -697,6 +731,7 @@ internal object WellKnownEvents {
         FieldSchema("subscriptionId", STRING, required = true),
         FieldSchema("planId", STRING),
         FieldSchema("trialId", STRING),
+        FieldSchema("planName", STRING),
     )
     val SUPPORT_CHAT_STARTED = EventSchema(
         Events.SUPPORT_CHAT_STARTED,
@@ -734,12 +769,16 @@ internal object WellKnownEvents {
         FieldSchema("trialId", STRING),
         FieldSchema("subscriptionId", STRING),
         FieldSchema("planId", STRING),
+        FieldSchema("amount", DOUBLE),
+        FieldSchema("currency", STRING),
+        FieldSchema("planName", STRING),
     )
     val TRIAL_STARTED = EventSchema(
         Events.TRIAL_STARTED,
         "trialStarted",
         FieldSchema("trialId", STRING),
         FieldSchema("planId", STRING),
+        FieldSchema("planName", STRING),
     )
     val VIDEO_COMPLETED = EventSchema(
         Events.VIDEO_COMPLETED,
@@ -777,12 +816,20 @@ internal object WellKnownEvents {
         FieldSchema("wishlistId", STRING),
         FieldSchema("price", DOUBLE),
         FieldSchema("currency", STRING),
+        FieldSchema("category", STRING),
+        FieldSchema("brand", STRING),
+        FieldSchema("productName", STRING),
     )
     val WISHLIST_REMOVED = EventSchema(
         Events.WISHLIST_REMOVED,
         "wishlistRemoved",
         FieldSchema("productId", STRING, required = true),
         FieldSchema("wishlistId", STRING),
+        FieldSchema("price", DOUBLE),
+        FieldSchema("currency", STRING),
+        FieldSchema("category", STRING),
+        FieldSchema("brand", STRING),
+        FieldSchema("productName", STRING),
     )
     val WORKSPACE_CREATED = EventSchema(
         Events.WORKSPACE_CREATED,

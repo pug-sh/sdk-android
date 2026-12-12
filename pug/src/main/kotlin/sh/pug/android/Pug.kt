@@ -97,8 +97,9 @@ public object Pug {
     }
 
     /**
-     * Stops the SDK after a final flush of at most ten seconds. Identity, persisted consent and
-     * undelivered events stay stored for the next [init], which waits for this to finish.
+     * Stops the SDK after a final flush of at most ten seconds. Identity, persisted consent,
+     * undelivered events and an [identify] call the server can't take yet stay stored for the next
+     * [init], which waits for this to finish.
      */
     @JvmStatic
     public fun destroy() {

@@ -23,7 +23,7 @@ private val TRACK_NAMESPACE_DOC =
             "set is dropped with a warning), and `options`, as `Pug.track(kind, properties, options)` does. Like " +
             "every call to [Pug], these return at once and never throw.",
         "",
-        "Java sees only the methods of the events without properties, such as `Pug.track.signup()`: for the " +
+        "Java sees only the methods of the events without properties, such as `Pug.track.signout()`: for the " +
             "others it tracks an object of `sh.pug.android.events`, such as " +
             "`Pug.track(new AddToCartEvent().productId(\"p1\"))`.",
     )
@@ -109,7 +109,7 @@ private fun StringBuilder.eventClass(event: Event) {
     val required = event.fields.filter { it.required }.map { "`${it.parameter}`" }
     val doc =
         wrap(
-            "The `${event.kind}` event, for `Pug.track(event)`. From Kotlin, `Pug.track.${event.method}(…)` takes " +
+            "The `${event.kind}` event, for `Pug.track(event)`. From Kotlin, `Pug.track.${event.method}(...)` takes " +
                 "the same properties as named arguments.",
             "",
         ).toMutableList()

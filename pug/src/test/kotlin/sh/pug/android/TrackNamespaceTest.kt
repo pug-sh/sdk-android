@@ -200,6 +200,8 @@ class TrackNamespaceTest {
     @Test
     fun `options apply as they do to untyped events`() {
         start()
+        // Hello answers first.
+        scheduler.runCurrent()
 
         track.scroll()
         track.share(

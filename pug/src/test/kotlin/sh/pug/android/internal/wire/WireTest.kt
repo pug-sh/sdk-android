@@ -220,6 +220,86 @@ class WireTest {
         assertFailsWith<ProtoDecodeException> { Wire.decodeBatchCreateResponse(byteArrayOf(0x0B)) }
     }
 
+    @Test
+    fun `hello request matches protobuf-java byte for byte`() {
+        // Out of order: the encoder sorts the map, as protobuf-java's deterministic output does.
+        val request =
+            HelloRequest(
+                sdk = "sdk-android",
+                sdkVersion = "0.3.0",
+                requires = linkedMapOf("sdk.profiles.v1" to 2, "sdk.events.v1" to 1),
+            )
+
+        val encoded = Wire.encodeHelloRequest(request)
+
+        val reference = ReferenceMessages.hello(request)
+        assertContentEquals(reference.toByteArray(), encoded)
+        assertEquals(reference, DynamicMessage.parseFrom(ReferenceMessages.helloRequest, encoded))
+    }
+
+    @Test
+    fun `hello response decodes what protobuf-java writes`() {
+        val answer = ReferenceMessages.helloAnswer(helloPackages(), serverVersion = "v0.0.70")
+
+        assertEquals(HelloResponse(decodedHelloPackages), Wire.decodeHelloResponse(answer.toByteArray()))
+    }
+
+    @Test
+    fun `hello response skips fields a newer server adds`() {
+        // Written by hand, since protobuf-java writes unknown fields last: here they come ahead of the fields
+        // read after them, so a field not skipped whole throws the rest off. In the response, field 9 and the
+        // server version; in the third package, field 7 as a varint and field 8 holding bytes that read as a
+        // minor of 99.
+        var answer =
+            lengthDelimited(9, "a field from a newer server".toByteArray()) +
+                lengthDelimited(2, "v0.0.70".toByteArray())
+        helloPackages().forEachIndexed { index, entry ->
+            val unknown = if (index == 2) byteArrayOf(0x38, 0x2A, 0x42, 0x02, 0x10, 0x63) else byteArrayOf()
+            answer += lengthDelimited(1, unknown + entry.toByteArray())
+        }
+
+        assertEquals(HelloResponse(decodedHelloPackages), Wire.decodeHelloResponse(answer))
+    }
+
+    @Test
+    fun `hello response reads a minor as the int32 it is, so a negative one stays negative`() {
+        val answer =
+            ReferenceMessages.helloAnswer(
+                listOf(
+                    ReferenceMessages.protocolPackage("sdk.events.v1", Int.MAX_VALUE, 1),
+                    ReferenceMessages.protocolPackage("sdk.profiles.v1", -1, 1),
+                ),
+            )
+
+        assertEquals(
+            listOf(Int.MAX_VALUE, -1),
+            Wire.decodeHelloResponse(answer.toByteArray()).packages.map { it.minor },
+        )
+    }
+
+    // A duplicate entry, a status this release doesn't know (9), and a package with neither minor nor status.
+    private fun helloPackages() = listOf(
+        ReferenceMessages.protocolPackage("sdk.events.v1", minor = 3, status = 1),
+        ReferenceMessages.protocolPackage("sdk.events.v1", minor = 9, status = 3),
+        ReferenceMessages.protocolPackage("sdk.profiles.v1", minor = 1, status = 2, sunset = "2027-06-01"),
+        ReferenceMessages.protocolPackage("shared.insights.v1", status = 9),
+        ReferenceMessages.protocolPackage("x.y.v1"),
+    )
+
+    private val decodedHelloPackages = listOf(
+        ProtocolPackage("sdk.events.v1", minor = 3, status = 1, sunset = ""),
+        ProtocolPackage("sdk.events.v1", minor = 9, status = 3, sunset = ""),
+        ProtocolPackage("sdk.profiles.v1", minor = 1, status = 2, sunset = "2027-06-01"),
+        ProtocolPackage("shared.insights.v1", minor = 0, status = 9, sunset = ""),
+        ProtocolPackage("x.y.v1", minor = 0, status = 0, sunset = ""),
+    )
+
+    // A field's tag and one-byte length, then its bytes: enough for the short fields here.
+    private fun lengthDelimited(field: Int, bytes: ByteArray): ByteArray {
+        check(bytes.size < 128)
+        return byteArrayOf((field shl 3 or 2).toByte(), bytes.size.toByte()) + bytes
+    }
+
     private fun fullEvent() = Event(
         eventId = "0192f3a4-1b2c-7d3e-8f40-5a6b7c8d9e0f",
         kind = "add_to_cart",

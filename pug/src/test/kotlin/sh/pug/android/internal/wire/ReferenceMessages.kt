@@ -12,6 +12,9 @@ internal object ReferenceMessages {
     val batchCreateRequest: Descriptor = ProtoDescriptors.message("sdk.events.v1.BatchCreateRequest")
     val batchCreateResponse: Descriptor = ProtoDescriptors.message("sdk.events.v1.BatchCreateResponse")
     val identifyRequest: Descriptor = ProtoDescriptors.message("sdk.profiles.v1.IdentifyRequest")
+    val helloRequest: Descriptor = ProtoDescriptors.message("public.protocol.v1.CheckCompatibilityRequest")
+    val helloResponse: Descriptor = ProtoDescriptors.message("public.protocol.v1.CheckCompatibilityResponse")
+    private val protocolPackage = ProtoDescriptors.message("public.protocol.v1.Package")
     private val event = ProtoDescriptors.message("sdk.events.v1.Event")
     private val invalidEvent = ProtoDescriptors.message("sdk.events.v1.InvalidEvent")
     private val propertyValue = ProtoDescriptors.message("common.v1.PropertyValue")
@@ -53,6 +56,40 @@ internal object ReferenceMessages {
                 invalidEvents.forEach { addRepeatedField(invalid, invalidEvent(it)) }
             }.build()
     }
+
+    fun hello(request: HelloRequest): DynamicMessage {
+        val requires = helloRequest.field("required_minors")
+        return DynamicMessage
+            .newBuilder(helloRequest)
+            .setField(helloRequest.field("sdk"), request.sdk)
+            .setField(helloRequest.field("sdk_version"), request.sdkVersion)
+            .apply {
+                request.requires.toSortedMap().forEach { (name, minor) ->
+                    addRepeatedField(requires, mapEntry(requires.messageType, name, minor))
+                }
+            }.build()
+    }
+
+    fun helloAnswer(packages: List<DynamicMessage>, serverVersion: String? = null): DynamicMessage = DynamicMessage
+        .newBuilder(helloResponse)
+        .apply {
+            packages.forEach { addRepeatedField(helloResponse.field("packages"), it) }
+            serverVersion?.let { setField(helloResponse.field("server_version"), it) }
+        }.build()
+
+    /** A `Package` with only the fields given; [status] is a wire number, known to this release or not. */
+    fun protocolPackage(name: String, minor: Int? = null, status: Int? = null, sunset: String? = null): DynamicMessage =
+        DynamicMessage
+            .newBuilder(protocolPackage)
+            .setField(protocolPackage.field("name"), name)
+            .apply {
+                minor?.let { setField(protocolPackage.field("minor"), it) }
+                status?.let {
+                    val field = protocolPackage.field("status")
+                    setField(field, field.enumType.findValueByNumberCreatingIfUnknown(it))
+                }
+                sunset?.let { setField(protocolPackage.field("sunset_date"), it) }
+            }.build()
 
     private fun invalidEvent(source: InvalidEvent): DynamicMessage = DynamicMessage
         .newBuilder(invalidEvent)

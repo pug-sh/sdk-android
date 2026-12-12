@@ -3,5 +3,4 @@
 sh.pug.android.Options: public final boolean getDebug$pug()
 sh.pug.android.Options: public final sh.pug.android.Logger getLogger$pug()
 sh.pug.android.internal.storage.StorageKeys: public final java.util.List getAll()
-sh.pug.android.internal.transport.TransportException: public final sh.pug.android.internal.transport.RpcCode getCode()
 sh.pug.android.internal.wire.ProtoWriter: public final int getSize()

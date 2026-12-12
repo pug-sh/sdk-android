@@ -11,11 +11,16 @@ internal class RecordingLogger : Logger {
     val entries = mutableListOf<Entry>()
 
     val debugs: List<String> get() = messages("debug")
+    val infos: List<String> get() = messages("info")
     val warnings: List<String> get() = messages("warn")
     val errors: List<String> get() = messages("error")
 
     override fun debug(message: String) {
         entries += Entry("debug", message, null)
+    }
+
+    override fun info(message: String) {
+        entries += Entry("info", message, null)
     }
 
     override fun warn(message: String, throwable: Throwable?) {
@@ -35,7 +40,7 @@ internal class FakeClock(var now: Long = 1_760_000_000_000L) : Clock {
     override fun nowMillis(): Long = now
 }
 
-/** Valid, predictable UUIDs: `00000000-0000-7000-8000-000000000001`, then …02, and so on. */
+/** Valid, predictable UUIDs: `00000000-0000-7000-8000-000000000001`, then ...02, and so on. */
 internal class SequentialIds : IdGenerator {
     private var count = 0L
 

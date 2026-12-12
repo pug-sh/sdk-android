@@ -3,7 +3,8 @@ package sh.pug.android.internal.wire
 import sh.pug.android.internal.utf8Length
 
 // Field numbers mirror proto/sdk/events/v1/events.proto, proto/sdk/profiles/v1/profiles.proto,
-// proto/common/v1/property_value.proto and google/protobuf/{timestamp,duration,struct}.proto. Map entries
+// proto/public/protocol/v1/protocol.proto, proto/common/v1/property_value.proto and
+// google/protobuf/{timestamp,duration,struct}.proto. Map entries
 // are written key-sorted, which is what protobuf-java's deterministic serialization produces.
 internal object Wire {
     fun encodeBatchCreateRequest(events: List<Event>): ByteArray {
@@ -22,6 +23,20 @@ internal object Wire {
         }
         if (!request.anonymousId.isNullOrEmpty()) {
             message.writeString(3, request.anonymousId)
+        }
+        return message.toByteArray()
+    }
+
+    fun encodeHelloRequest(request: HelloRequest): ByteArray {
+        val message = ProtoWriter()
+        message.writeString(1, request.sdk)
+        message.writeString(2, request.sdkVersion)
+        for (name in request.requires.keys.sorted()) {
+            val entry = ProtoWriter()
+            entry.writeString(1, name)
+            // An int32 on the wire, as required_minors declares it.
+            entry.writeInt32(2, request.requires.getValue(name))
+            message.writeMessage(3, entry)
         }
         return message.toByteArray()
     }
@@ -59,6 +74,42 @@ internal object Wire {
             }
         }
         return BatchCreateResponse(accepted, droppedByReason, invalidEvents)
+    }
+
+    fun decodeHelloResponse(bytes: ByteArray): HelloResponse {
+        val reader = ProtoReader(bytes)
+        val packages = ArrayList<ProtocolPackage>()
+        while (!reader.isAtEnd) {
+            val tag = reader.readTag()
+            when (tag) {
+                fieldKey(1, WIRE_LEN) -> packages += protocolPackage(reader.readMessage())
+                else -> reader.skip(tag and 7)
+            }
+        }
+        return HelloResponse(packages)
+    }
+
+    private fun protocolPackage(message: ProtoReader): ProtocolPackage {
+        var name = ""
+        var minor = 0
+        var status = 0
+        var sunset = ""
+        while (!message.isAtEnd) {
+            when (val tag = message.readTag()) {
+                fieldKey(1, WIRE_LEN) -> name = message.readString()
+
+                // An int32 on the wire, a negative one sign-extended to ten bytes. It reads as negative, below
+                // every minor this release needs, so the package holds rather than running on a nonsense answer.
+                fieldKey(2, WIRE_VARINT) -> minor = message.readVarint().toInt()
+
+                fieldKey(3, WIRE_VARINT) -> status = message.readVarint().toInt()
+
+                fieldKey(4, WIRE_LEN) -> sunset = message.readString()
+
+                else -> message.skip(tag and 7)
+            }
+        }
+        return ProtocolPackage(name, minor, status, sunset)
     }
 
     private fun invalidEvent(message: ProtoReader): InvalidEvent {

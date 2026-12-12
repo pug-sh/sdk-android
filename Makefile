@@ -1,7 +1,7 @@
 # sdk-android developer tasks. Mirrors the proto vendoring of sdk-web / sdk-flutter / sdk-node /
 # sdk-go / sdk-rust: proto/ is committed, so builds and CI never touch the Buf Schema Registry.
 
-.PHONY: sync-protos proto-latest check-proto-pin protos descriptors typed-track check-codegen verify-version fmt lint test build abi-dump locks check-locks sample publish-bundle publish-central check ci
+.PHONY: sync-protos proto-latest check-proto-pin protos descriptors typed-track protocol check-codegen verify-version fmt lint test build abi-dump locks check-locks sample publish-bundle publish-central check ci
 
 # `ci` must run `protos` before `check-codegen` diffs the generated files. Keep everything serial
 # even under `make -jN`.
@@ -10,16 +10,19 @@
 # BSR module + pinned commit that proto/ is vendored from. To bump: `make proto-latest`, set
 # PROTO_COMMIT, then `make sync-protos protos` and review the diff.
 PROTO_MODULE := buf.build/pugsh/pug
-PROTO_COMMIT := 432c927edc274179ad23f1498a6ad20d
+PROTO_COMMIT := 469145e8b75c4c4eab9c3632a609848c
 # An allowlist: buf adds the transitive imports (buf/validate). sdk/devices is left out on purpose,
 # since this SDK does no device registration.
-PROTO_PATHS := --path sdk/events/v1 --path sdk/profiles/v1 --path common/events/v1 --path common/v1/property_value.proto
+PROTO_PATHS := --path sdk/events/v1 --path sdk/profiles/v1 --path common/events/v1 --path common/v1/property_value.proto --path public/protocol/v1
 
 DESCRIPTORS := pug/src/test/resources/pug.binpb
 # A JSON image keeps the source comments and names the custom options, which tools/gen-track reads.
 EVENTS_IMAGE := build/typed-track/events.json
 TYPED_TRACK := $(addprefix pug/src/main/kotlin/sh/pug/android/,TrackNamespace.kt Events.kt events/Events.kt internal/event/WellKnownEvents.kt)
-GENERATED := $(DESCRIPTORS) $(TYPED_TRACK)
+# The version table's JSON image, which tools/gen-protocol reads.
+PROTOCOL_IMAGE := build/protocol/table.json
+REQUIRES := pug/src/main/kotlin/sh/pug/android/internal/protocol/Requires.kt
+GENERATED := $(DESCRIPTORS) $(TYPED_TRACK) protocol.json $(REQUIRES)
 LOCKFILE := pug/gradle.lockfile
 
 GRADLE := ./gradlew --console=plain
@@ -48,17 +51,24 @@ check-proto-pin: $(BUF)
 	  || { echo "proto/ diverges from $(PROTO_COMMIT); re-run 'make sync-protos protos'."; exit 1; }
 
 # Everything generated from proto/.
-protos: descriptors typed-track
+protos: descriptors typed-track protocol
 
 # The descriptor set the wire and typed-track conformance tests parse with protobuf-java.
 descriptors: $(BUF)
 	$(BUF) build --exclude-source-info --as-file-descriptor-set -o $(DESCRIPTORS)
 
-# The typed track API (`Pug.track.<event>(…)`, Events, the event classes, the event registry) from the event protos.
+# The typed track API (`Pug.track.<event>(...)`, Events, the event classes, the event registry) from the event protos.
 typed-track: $(BUF)
 	@mkdir -p $(dir $(EVENTS_IMAGE))
 	$(BUF) build --path proto/common/events/v1 -o $(EVENTS_IMAGE)
 	$(GRADLE) :tools:gen-track:run --args="$(EVENTS_IMAGE) pug/src/main/kotlin"
+
+# protocol.json names the packages the SDK speaks; this copies each one's minor from the vendored
+# version table into protocol.json and REQUIRES.
+protocol: $(BUF)
+	@mkdir -p $(dir $(PROTOCOL_IMAGE))
+	$(BUF) build --path proto/public/protocol/v1 -o $(PROTOCOL_IMAGE)
+	$(GRADLE) :tools:gen-protocol:run --args="$(PROTOCOL_IMAGE) protocol.json $(REQUIRES)"
 
 # CI gate: the committed generated files must match a fresh `make protos`.
 check-codegen:
@@ -134,6 +144,6 @@ publish-central:
 # One Gradle invocation, so configuration runs once.
 check: verify-version
 	$(GRADLE) spotlessCheck :detekt :pug:lintDebug :pug:testDebugUnitTest :pug:assembleRelease :tools:abi-dump:abiCheck \
-	  :tools:dead-code:deadCodeCheck :sample:assembleRelease
+	  :tools:dead-code:deadCodeCheck :tools:gen-protocol:test :sample:assembleRelease
 
 ci: protos check-codegen locks check-locks check

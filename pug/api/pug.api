@@ -128,7 +128,12 @@ public final class sh/pug/android/Events {
 public abstract interface class sh/pug/android/Logger {
 	public abstract fun debug (Ljava/lang/String;)V
 	public abstract fun error (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public fun info (Ljava/lang/String;)V
 	public abstract fun warn (Ljava/lang/String;Ljava/lang/Throwable;)V
+}
+
+public final class sh/pug/android/Logger$DefaultImpls {
+	public static fun info (Lsh/pug/android/Logger;Ljava/lang/String;)V
 }
 
 public final class sh/pug/android/MemoryStorage : sh/pug/android/Storage {
@@ -235,8 +240,8 @@ public abstract interface class sh/pug/android/Storage {
 }
 
 public final class sh/pug/android/TrackNamespace {
-	public final synthetic fun addToCart ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun addToCart$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun addToCart ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun addToCart$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun apiKeyCreated ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun apiKeyCreated$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun apiKeyRevoked ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -295,22 +300,22 @@ public final class sh/pug/android/TrackNamespace {
 	public static synthetic fun chatMemberRemoved$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun chatMemberRoleChanged ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun chatMemberRoleChanged$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun chatMessageDeleted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun chatMessageDeleted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun chatMessageEdited ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun chatMessageEdited$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun chatMessageFailed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun chatMessageFailed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun chatMessagePinned ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun chatMessagePinned$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun chatMessageRead ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun chatMessageRead$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun chatMessageDeleted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun chatMessageDeleted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun chatMessageEdited ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun chatMessageEdited$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun chatMessageFailed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun chatMessageFailed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun chatMessagePinned ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun chatMessagePinned$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun chatMessageRead ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun chatMessageRead$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun chatMessageReceived ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun chatMessageReceived$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun chatMessageSent ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun chatMessageSent$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun chatMessageUnpinned ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun chatMessageUnpinned$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun chatMessageUnpinned ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun chatMessageUnpinned$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun chatReactionAdded ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun chatReactionAdded$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun chatReactionRemoved ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -329,8 +334,8 @@ public final class sh/pug/android/TrackNamespace {
 	public static synthetic fun checkoutStepCompleted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun couponApplied ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun couponApplied$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun couponRemoved ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun couponRemoved$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun couponRemoved ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun couponRemoved$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final fun emailVerified ()V
 	public final fun emailVerified (Ljava/util/Map;)V
 	public final fun emailVerified (Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -365,10 +370,10 @@ public final class sh/pug/android/TrackNamespace {
 	public static synthetic fun inviteAccepted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun inviteSent ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun inviteSent$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun invoiceFailed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun invoiceFailed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun invoicePaid ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun invoicePaid$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun invoiceFailed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun invoiceFailed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun invoicePaid ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun invoicePaid$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun mfaDisabled ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun mfaDisabled$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun mfaEnabled ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -391,66 +396,60 @@ public final class sh/pug/android/TrackNamespace {
 	public final fun passwordResetRequested (Ljava/util/Map;)V
 	public final fun passwordResetRequested (Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun passwordResetRequested$default (Lsh/pug/android/TrackNamespace;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun paymentFailed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun paymentFailed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun paymentFailed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun paymentFailed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun paymentMethodAdded ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun paymentMethodAdded$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun paymentMethodRemoved ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun paymentMethodRemoved$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun paymentSucceeded ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun paymentSucceeded$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun paymentSucceeded ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun paymentSucceeded$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun productListViewed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun productListViewed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun productViewed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun productViewed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun purchase ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun purchase$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun purchase ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun purchase$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun recommendationClicked ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun recommendationClicked$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun recommendationViewed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun recommendationViewed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun refundFailed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun refundFailed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun removeFromCart ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun removeFromCart$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun removeFromCart ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun removeFromCart$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun scroll ([Lsh/pug/android/NamedArguments;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun scroll$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun search ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun search$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun searchResultClicked ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun searchResultClicked$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final fun share ()V
-	public final fun share (Ljava/util/Map;)V
-	public final fun share (Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun share$default (Lsh/pug/android/TrackNamespace;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final fun signin ()V
-	public final fun signin (Ljava/util/Map;)V
-	public final fun signin (Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun signin$default (Lsh/pug/android/TrackNamespace;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun share ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun share$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun signin ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun signin$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final fun signout ()V
 	public final fun signout (Ljava/util/Map;)V
 	public final fun signout (Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun signout$default (Lsh/pug/android/TrackNamespace;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final fun signup ()V
-	public final fun signup (Ljava/util/Map;)V
-	public final fun signup (Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun signup$default (Lsh/pug/android/TrackNamespace;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun signup ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun signup$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun sortChanged ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun sortChanged$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun subscriptionCanceled ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun subscriptionCanceled$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun subscriptionChanged ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun subscriptionChanged$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun subscriptionPaused ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun subscriptionPaused$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun subscriptionRenewed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun subscriptionRenewed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun subscriptionResumed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun subscriptionResumed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun subscriptionStarted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun subscriptionStarted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun subscriptionTrialWillEnd ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun subscriptionTrialWillEnd$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun subscriptionCanceled ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun subscriptionCanceled$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun subscriptionChanged ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun subscriptionChanged$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun subscriptionPaused ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun subscriptionPaused$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun subscriptionRenewed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun subscriptionRenewed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun subscriptionResumed ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun subscriptionResumed$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun subscriptionStarted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun subscriptionStarted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun subscriptionTrialWillEnd ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun subscriptionTrialWillEnd$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun supportChatStarted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun supportChatStarted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun supportTicketCreated ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -461,10 +460,10 @@ public final class sh/pug/android/TrackNamespace {
 	public static synthetic fun surveyCompleted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun surveyStarted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun surveyStarted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun trialConverted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun trialConverted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun trialStarted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun trialStarted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun trialConverted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun trialConverted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun trialStarted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun trialStarted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun videoCompleted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun videoCompleted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun videoPause ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Long;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -475,10 +474,10 @@ public final class sh/pug/android/TrackNamespace {
 	public static synthetic fun videoSeeked$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Long;Ljava/lang/Long;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun videoStarted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun videoStarted$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun wishlistAdded ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun wishlistAdded$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
-	public final synthetic fun wishlistRemoved ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
-	public static synthetic fun wishlistRemoved$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun wishlistAdded ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun wishlistAdded$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
+	public final synthetic fun wishlistRemoved ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun wishlistRemoved$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun workspaceCreated ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun workspaceCreated$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun workspaceDeleted ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -529,6 +528,7 @@ public final class sh/pug/android/events/AddToCartEvent : sh/pug/android/events/
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/AddToCartEvent;
 	public final fun price (D)Lsh/pug/android/events/AddToCartEvent;
 	public final fun productId (Ljava/lang/String;)Lsh/pug/android/events/AddToCartEvent;
+	public final fun productName (Ljava/lang/String;)Lsh/pug/android/events/AddToCartEvent;
 	public final fun quantity (I)Lsh/pug/android/events/AddToCartEvent;
 	public final fun sku (Ljava/lang/String;)Lsh/pug/android/events/AddToCartEvent;
 }
@@ -737,16 +737,19 @@ public final class sh/pug/android/events/ChatMessageDeletedEvent : sh/pug/androi
 	public final fun conversationType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageDeletedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/ChatMessageDeletedEvent;
 	public final fun messageId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageDeletedEvent;
+	public final fun messageType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageDeletedEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageDeletedEvent;
 	public final fun threadId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageDeletedEvent;
 }
 
 public final class sh/pug/android/events/ChatMessageEditedEvent : sh/pug/android/events/WellKnownEvent {
 	public fun <init> ()V
+	public final fun characterCount (I)Lsh/pug/android/events/ChatMessageEditedEvent;
 	public final fun conversationId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageEditedEvent;
 	public final fun conversationType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageEditedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/ChatMessageEditedEvent;
 	public final fun messageId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageEditedEvent;
+	public final fun messageType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageEditedEvent;
 	public final fun threadId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageEditedEvent;
 }
 
@@ -756,6 +759,7 @@ public final class sh/pug/android/events/ChatMessageFailedEvent : sh/pug/android
 	public final fun conversationType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageFailedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/ChatMessageFailedEvent;
 	public final fun messageId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageFailedEvent;
+	public final fun messageType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageFailedEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageFailedEvent;
 	public final fun threadId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageFailedEvent;
 }
@@ -766,6 +770,7 @@ public final class sh/pug/android/events/ChatMessagePinnedEvent : sh/pug/android
 	public final fun conversationType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessagePinnedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/ChatMessagePinnedEvent;
 	public final fun messageId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessagePinnedEvent;
+	public final fun messageType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessagePinnedEvent;
 	public final fun threadId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessagePinnedEvent;
 }
 
@@ -775,6 +780,7 @@ public final class sh/pug/android/events/ChatMessageReadEvent : sh/pug/android/e
 	public final fun conversationType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageReadEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/ChatMessageReadEvent;
 	public final fun messageId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageReadEvent;
+	public final fun messageType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageReadEvent;
 	public final fun threadId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageReadEvent;
 }
 
@@ -810,6 +816,7 @@ public final class sh/pug/android/events/ChatMessageUnpinnedEvent : sh/pug/andro
 	public final fun conversationType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageUnpinnedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/ChatMessageUnpinnedEvent;
 	public final fun messageId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageUnpinnedEvent;
+	public final fun messageType (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageUnpinnedEvent;
 	public final fun threadId (Ljava/lang/String;)Lsh/pug/android/events/ChatMessageUnpinnedEvent;
 }
 
@@ -892,6 +899,8 @@ public final class sh/pug/android/events/CouponRemovedEvent : sh/pug/android/eve
 	public final fun cartId (Ljava/lang/String;)Lsh/pug/android/events/CouponRemovedEvent;
 	public final fun couponCode (Ljava/lang/String;)Lsh/pug/android/events/CouponRemovedEvent;
 	public final fun couponId (Ljava/lang/String;)Lsh/pug/android/events/CouponRemovedEvent;
+	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/CouponRemovedEvent;
+	public final fun discountAmount (D)Lsh/pug/android/events/CouponRemovedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/CouponRemovedEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/CouponRemovedEvent;
 }
@@ -1027,6 +1036,8 @@ public final class sh/pug/android/events/InvoiceFailedEvent : sh/pug/android/eve
 	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/InvoiceFailedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/InvoiceFailedEvent;
 	public final fun invoiceId (Ljava/lang/String;)Lsh/pug/android/events/InvoiceFailedEvent;
+	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/InvoiceFailedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/InvoiceFailedEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/InvoiceFailedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/InvoiceFailedEvent;
 }
@@ -1037,6 +1048,8 @@ public final class sh/pug/android/events/InvoicePaidEvent : sh/pug/android/event
 	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/InvoicePaidEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/InvoicePaidEvent;
 	public final fun invoiceId (Ljava/lang/String;)Lsh/pug/android/events/InvoicePaidEvent;
+	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/InvoicePaidEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/InvoicePaidEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/InvoicePaidEvent;
 }
 
@@ -1096,6 +1109,8 @@ public final class sh/pug/android/events/PaymentFailedEvent : sh/pug/android/eve
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/PaymentFailedEvent;
 	public final fun invoiceId (Ljava/lang/String;)Lsh/pug/android/events/PaymentFailedEvent;
 	public final fun paymentId (Ljava/lang/String;)Lsh/pug/android/events/PaymentFailedEvent;
+	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/PaymentFailedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/PaymentFailedEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/PaymentFailedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/PaymentFailedEvent;
 }
@@ -1121,6 +1136,8 @@ public final class sh/pug/android/events/PaymentSucceededEvent : sh/pug/android/
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/PaymentSucceededEvent;
 	public final fun invoiceId (Ljava/lang/String;)Lsh/pug/android/events/PaymentSucceededEvent;
 	public final fun paymentId (Ljava/lang/String;)Lsh/pug/android/events/PaymentSucceededEvent;
+	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/PaymentSucceededEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/PaymentSucceededEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/PaymentSucceededEvent;
 }
 
@@ -1153,7 +1170,9 @@ public final class sh/pug/android/events/PurchaseEvent : sh/pug/android/events/W
 	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/PurchaseEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/PurchaseEvent;
 	public final fun orderId (Ljava/lang/String;)Lsh/pug/android/events/PurchaseEvent;
+	public final fun paymentMethod (Ljava/lang/String;)Lsh/pug/android/events/PurchaseEvent;
 	public final fun productId (Ljava/lang/String;)Lsh/pug/android/events/PurchaseEvent;
+	public final fun productName (Ljava/lang/String;)Lsh/pug/android/events/PurchaseEvent;
 	public final fun quantity (I)Lsh/pug/android/events/PurchaseEvent;
 	public final fun sku (Ljava/lang/String;)Lsh/pug/android/events/PurchaseEvent;
 }
@@ -1195,6 +1214,7 @@ public final class sh/pug/android/events/RemoveFromCartEvent : sh/pug/android/ev
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/RemoveFromCartEvent;
 	public final fun price (D)Lsh/pug/android/events/RemoveFromCartEvent;
 	public final fun productId (Ljava/lang/String;)Lsh/pug/android/events/RemoveFromCartEvent;
+	public final fun productName (Ljava/lang/String;)Lsh/pug/android/events/RemoveFromCartEvent;
 	public final fun quantity (I)Lsh/pug/android/events/RemoveFromCartEvent;
 	public final fun sku (Ljava/lang/String;)Lsh/pug/android/events/RemoveFromCartEvent;
 }
@@ -1220,6 +1240,26 @@ public final class sh/pug/android/events/SearchResultClickedEvent : sh/pug/andro
 	public final fun resultId (Ljava/lang/String;)Lsh/pug/android/events/SearchResultClickedEvent;
 }
 
+public final class sh/pug/android/events/ShareEvent : sh/pug/android/events/WellKnownEvent {
+	public fun <init> ()V
+	public final fun contentType (Ljava/lang/String;)Lsh/pug/android/events/ShareEvent;
+	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/ShareEvent;
+	public final fun itemId (Ljava/lang/String;)Lsh/pug/android/events/ShareEvent;
+	public final fun method (Ljava/lang/String;)Lsh/pug/android/events/ShareEvent;
+}
+
+public final class sh/pug/android/events/SigninEvent : sh/pug/android/events/WellKnownEvent {
+	public fun <init> ()V
+	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SigninEvent;
+	public final fun method (Ljava/lang/String;)Lsh/pug/android/events/SigninEvent;
+}
+
+public final class sh/pug/android/events/SignupEvent : sh/pug/android/events/WellKnownEvent {
+	public fun <init> ()V
+	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SignupEvent;
+	public final fun method (Ljava/lang/String;)Lsh/pug/android/events/SignupEvent;
+}
+
 public final class sh/pug/android/events/SortChangedEvent : sh/pug/android/events/WellKnownEvent {
 	public fun <init> ()V
 	public final fun direction (Ljava/lang/String;)Lsh/pug/android/events/SortChangedEvent;
@@ -1231,6 +1271,7 @@ public final class sh/pug/android/events/SubscriptionCanceledEvent : sh/pug/andr
 	public fun <init> ()V
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SubscriptionCanceledEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionCanceledEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionCanceledEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionCanceledEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionCanceledEvent;
 }
@@ -1239,7 +1280,9 @@ public final class sh/pug/android/events/SubscriptionChangedEvent : sh/pug/andro
 	public fun <init> ()V
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SubscriptionChangedEvent;
 	public final fun newPlanId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionChangedEvent;
+	public final fun newPlanName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionChangedEvent;
 	public final fun previousPlanId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionChangedEvent;
+	public final fun previousPlanName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionChangedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionChangedEvent;
 }
 
@@ -1247,6 +1290,7 @@ public final class sh/pug/android/events/SubscriptionPausedEvent : sh/pug/androi
 	public fun <init> ()V
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SubscriptionPausedEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionPausedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionPausedEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionPausedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionPausedEvent;
 }
@@ -1257,6 +1301,7 @@ public final class sh/pug/android/events/SubscriptionRenewedEvent : sh/pug/andro
 	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionRenewedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SubscriptionRenewedEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionRenewedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionRenewedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionRenewedEvent;
 }
 
@@ -1264,6 +1309,7 @@ public final class sh/pug/android/events/SubscriptionResumedEvent : sh/pug/andro
 	public fun <init> ()V
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SubscriptionResumedEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionResumedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionResumedEvent;
 	public final fun reason (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionResumedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionResumedEvent;
 }
@@ -1274,6 +1320,7 @@ public final class sh/pug/android/events/SubscriptionStartedEvent : sh/pug/andro
 	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionStartedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SubscriptionStartedEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionStartedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionStartedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionStartedEvent;
 }
 
@@ -1281,6 +1328,7 @@ public final class sh/pug/android/events/SubscriptionTrialWillEndEvent : sh/pug/
 	public fun <init> ()V
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/SubscriptionTrialWillEndEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionTrialWillEndEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionTrialWillEndEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionTrialWillEndEvent;
 	public final fun trialId (Ljava/lang/String;)Lsh/pug/android/events/SubscriptionTrialWillEndEvent;
 }
@@ -1322,8 +1370,11 @@ public final class sh/pug/android/events/SurveyStartedEvent : sh/pug/android/eve
 
 public final class sh/pug/android/events/TrialConvertedEvent : sh/pug/android/events/WellKnownEvent {
 	public fun <init> ()V
+	public final fun amount (D)Lsh/pug/android/events/TrialConvertedEvent;
+	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/TrialConvertedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/TrialConvertedEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/TrialConvertedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/TrialConvertedEvent;
 	public final fun subscriptionId (Ljava/lang/String;)Lsh/pug/android/events/TrialConvertedEvent;
 	public final fun trialId (Ljava/lang/String;)Lsh/pug/android/events/TrialConvertedEvent;
 }
@@ -1332,6 +1383,7 @@ public final class sh/pug/android/events/TrialStartedEvent : sh/pug/android/even
 	public fun <init> ()V
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/TrialStartedEvent;
 	public final fun planId (Ljava/lang/String;)Lsh/pug/android/events/TrialStartedEvent;
+	public final fun planName (Ljava/lang/String;)Lsh/pug/android/events/TrialStartedEvent;
 	public final fun trialId (Ljava/lang/String;)Lsh/pug/android/events/TrialStartedEvent;
 }
 
@@ -1374,17 +1426,25 @@ public abstract class sh/pug/android/events/WellKnownEvent {
 
 public final class sh/pug/android/events/WishlistAddedEvent : sh/pug/android/events/WellKnownEvent {
 	public fun <init> ()V
+	public final fun brand (Ljava/lang/String;)Lsh/pug/android/events/WishlistAddedEvent;
+	public final fun category (Ljava/lang/String;)Lsh/pug/android/events/WishlistAddedEvent;
 	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/WishlistAddedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/WishlistAddedEvent;
 	public final fun price (D)Lsh/pug/android/events/WishlistAddedEvent;
 	public final fun productId (Ljava/lang/String;)Lsh/pug/android/events/WishlistAddedEvent;
+	public final fun productName (Ljava/lang/String;)Lsh/pug/android/events/WishlistAddedEvent;
 	public final fun wishlistId (Ljava/lang/String;)Lsh/pug/android/events/WishlistAddedEvent;
 }
 
 public final class sh/pug/android/events/WishlistRemovedEvent : sh/pug/android/events/WellKnownEvent {
 	public fun <init> ()V
+	public final fun brand (Ljava/lang/String;)Lsh/pug/android/events/WishlistRemovedEvent;
+	public final fun category (Ljava/lang/String;)Lsh/pug/android/events/WishlistRemovedEvent;
+	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/WishlistRemovedEvent;
 	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/WishlistRemovedEvent;
+	public final fun price (D)Lsh/pug/android/events/WishlistRemovedEvent;
 	public final fun productId (Ljava/lang/String;)Lsh/pug/android/events/WishlistRemovedEvent;
+	public final fun productName (Ljava/lang/String;)Lsh/pug/android/events/WishlistRemovedEvent;
 	public final fun wishlistId (Ljava/lang/String;)Lsh/pug/android/events/WishlistRemovedEvent;
 }
 

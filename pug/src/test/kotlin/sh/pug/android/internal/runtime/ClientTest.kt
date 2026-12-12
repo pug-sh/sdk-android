@@ -11,11 +11,13 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.json.JSONArray
+import org.json.JSONObject
 import sh.pug.android.Logger
 import sh.pug.android.MemoryStorage
 import sh.pug.android.Options
@@ -26,15 +28,21 @@ import sh.pug.android.internal.FixedRandom
 import sh.pug.android.internal.RecordingLogger
 import sh.pug.android.internal.SequentialIds
 import sh.pug.android.internal.ThrowingStorage
+import sh.pug.android.internal.identity.KeptIdentifyStore
+import sh.pug.android.internal.identity.StoredIdentify
 import sh.pug.android.internal.isUuid
 import sh.pug.android.internal.platform.FakePlatform
+import sh.pug.android.internal.protocol.EVENTS
+import sh.pug.android.internal.protocol.PROFILES
 import sh.pug.android.internal.queue.EventJson
 import sh.pug.android.internal.storage.StorageKeys
 import sh.pug.android.internal.transport.RpcCode
 import sh.pug.android.internal.wire.Event
+import sh.pug.android.internal.wire.HelloResponse
 import sh.pug.android.internal.wire.IdentifyRequest
 import sh.pug.android.internal.wire.JsonValue
 import sh.pug.android.internal.wire.PropertyValue
+import sh.pug.android.internal.wire.ProtocolPackage
 
 class ClientTest {
     private val scheduler = TestCoroutineScheduler()
@@ -150,6 +158,8 @@ class ClientTest {
     @Test
     fun `an immediate event is sent on its own`() {
         val client = client()
+        // Hello answers first.
+        scheduler.runCurrent()
 
         client.track("queued", null, null)
         client.track("urgent", null, TrackOptions { immediate = true })
@@ -224,6 +234,8 @@ class ClientTest {
 
         assertEquals(listOf("identify() failed (invalid_argument: scripted)"), logger.errors)
         assertNull(storage.getString(keys.externalId))
+        // Only unimplemented asks Hello again.
+        assertEquals(1, transport.helloRequests.size)
     }
 
     @Test
@@ -282,6 +294,8 @@ class ClientTest {
     @Test
     fun `the last identify called wins, whichever finishes last`() {
         val client = client()
+        // Hello answers first.
+        scheduler.runCurrent()
         transport.hold()
 
         client.identify("user-1", null)
@@ -348,6 +362,8 @@ class ClientTest {
     @Test
     fun `opting out drops queued events unsent and forgets the identity`() {
         val client = client()
+        // Hello answers first.
+        scheduler.runCurrent()
         client.identify("user-1", null)
         client.track("a", null, null)
         scheduler.runCurrent()
@@ -575,6 +591,8 @@ class ClientTest {
     @Test
     fun `destroy sends what is queued and keeps the identity`() {
         val client = client()
+        // Hello answers first: destroy ends an ask still in flight and sends nothing on it.
+        scheduler.runCurrent()
         client.identify("user-1", null)
         client.track("a", null, null)
 
@@ -644,6 +662,7 @@ class ClientTest {
     @Test
     fun `destroy stops waiting for the network after ten seconds and keeps the events`() {
         val client = client()
+        scheduler.runCurrent()
         transport.hold()
         client.track("a", null, null)
 
@@ -664,6 +683,7 @@ class ClientTest {
     fun `a send failing during destroy is not retried`() {
         transport.batchFailure = RpcCode.UNAVAILABLE
         val client = client()
+        scheduler.runCurrent()
         client.track("a", null, null)
 
         val teardown = client.destroy()
@@ -678,6 +698,7 @@ class ClientTest {
     fun `events a destroyed client could not send go out with the next one`() {
         transport.batchFailure = RpcCode.UNAVAILABLE
         val first = client()
+        scheduler.runCurrent()
         first.track("a", null, null)
         val teardown = first.destroy()
         scheduler.advanceUntilIdle()
@@ -742,7 +763,791 @@ class ClientTest {
         assertEquals(listOf(listOf("a")), transport.kinds)
     }
 
-    private fun client(previousTeardown: Job? = null, configure: Options.Builder.() -> Unit = {}): Client {
+    @Test
+    fun `asks Hello once state is restored, without blocking calls`() {
+        transport.holdHello()
+        val client = client { batchMaxSize = 1 }
+
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        assertEquals(1, transport.helloRequests.size)
+        // The call returned while Hello was in flight, and its event waits in the queue.
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(listOf("a"), stored().map { it.kind })
+    }
+
+    @Test
+    fun `events wait for Hello's first answer, then go`() {
+        transport.holdHello()
+        val client = client()
+
+        client.track("a", null, null)
+        client.track("b", null, TrackOptions { immediate = true })
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(emptyList(), transport.batches)
+        transport.releaseHello()
+        scheduler.runCurrent()
+
+        assertEquals(listOf(listOf("a", "b")), transport.kinds)
+    }
+
+    @Test
+    fun `consent denied at launch sends no Hello, and opting in asks at once`() {
+        val client = client { defaultTrackingConsent = DENIED }
+
+        platform.foreground()
+        scheduler.advanceTimeBy(HOUR)
+        scheduler.runCurrent()
+        assertEquals(emptyList(), transport.helloRequests)
+        client.optInTracking()
+        scheduler.runCurrent()
+
+        assertEquals(1, transport.helloRequests.size)
+    }
+
+    @Test
+    fun `opting out pauses Hello, with no re-check and no foreground ask`() {
+        transport.answerNextHello(eventsHold())
+        val client = client()
+        scheduler.runCurrent()
+
+        client.optOutTracking()
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(HOUR)
+        platform.foreground()
+        scheduler.runCurrent()
+
+        assertEquals(1, transport.helloRequests.size)
+    }
+
+    @Test
+    fun `dryRun sends no Hello`() {
+        val client = client { dryRun = true }
+
+        client.track("a", null, null)
+        client.identify("user-1", null)
+        client.optOutTracking()
+        client.optInTracking()
+        platform.foreground()
+        scheduler.advanceUntilIdle()
+
+        assertEquals(emptyList(), transport.helloRequests)
+    }
+
+    @Test
+    fun `keeps the latest identify while identify holds, and sends it when the hold ends`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+
+        client.identify("user-1", null)
+        client.identify("user-2", mapOf("plan" to "pro"))
+        scheduler.runCurrent()
+        assertEquals(emptyList(), transport.identifies)
+        assertEquals(listOf("user-2"), keptCalls().map { it.externalId })
+        // The hold's re-check finds identify served.
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        val sent = transport.identifies.single()
+        assertEquals("user-2", sent.externalId)
+        assertEquals(mapOf("plan" to JsonValue.StringValue("pro")), sent.traits)
+        assertNotNull(sent.anonymousId)
+        assertEquals("user-2", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a kept identify goes once, however often Hello settles after`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+        assertEquals(1, transport.identifies.size)
+
+        // An hour on, the next event refreshes the answer, and Hello settles again.
+        scheduler.advanceTimeBy(HOUR)
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        assertEquals(3, transport.helloRequests.size)
+        assertEquals(1, transport.identifies.size)
+    }
+
+    @Test
+    fun `reset drops a kept identify`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        client.reset()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.identifies)
+        assertTrue("identify() was dropped: reset() ran while it waited for the server" in logger.debugs)
+    }
+
+    @Test
+    fun `opting out drops a kept identify`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        client.optOutTracking()
+        client.optInTracking()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.identifies)
+        assertTrue(
+            "identify() was dropped: tracking consent was denied while it waited for the server" in logger.debugs,
+        )
+    }
+
+    @Test
+    fun `an identify answered unimplemented while identify still runs fails, as before`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+
+        // The re-ask finds identify still served: the server refused this call.
+        assertEquals(2, transport.helloRequests.size)
+        assertEquals(listOf("identify() failed (unimplemented: scripted)"), logger.errors)
+        assertNull(storage.getString(keys.externalId))
+    }
+
+    @Test
+    fun `an identify answered unimplemented is kept when the re-ask holds`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.answerNextHello(identifyHolds())
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        assertEquals(1, transport.identifies.size)
+        assertEquals(emptyList(), logger.errors.filter { it.startsWith("identify() failed") })
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.identifies.size)
+        assertEquals("user-1", storage.getString(keys.externalId))
+    }
+
+    @Test
+    fun `an identify answered unimplemented whose re-ask fails is kept`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        assertEquals(1, transport.identifies.size)
+        assertEquals(emptyList(), logger.errors)
+        // No fresh answer decides nothing: it goes again once Hello next settles, on its failure backoff.
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.identifies.size)
+        assertEquals("user-1", storage.getString(keys.externalId))
+    }
+
+    @Test
+    fun `an identify answered unimplemented gives way to a newer identify`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.holdHello()
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        // The re-ask is in flight, on an answer that still lets identify run: the newer call goes out.
+        client.identify("user-2", null)
+        scheduler.runCurrent()
+        transport.answerNextHello(identifyHolds())
+        transport.releaseHello()
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        // The older call is never sent after the newer one, and giving way is no failure.
+        assertEquals(listOf("user-1", "user-2"), transport.identifies.map { it.externalId })
+        assertEquals("user-2", storage.getString(keys.externalId))
+        assertEquals(emptyList(), logger.errors.filter { it.startsWith("identify() failed") })
+    }
+
+    @Test
+    fun `a kept identify gives way to a newer one that goes out`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        // Kept with no fresh answer; the last answer still lets identify run, so the next call goes out.
+        client.identify("user-2", null)
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1", "user-2"), transport.identifies.map { it.externalId })
+        assertEquals("user-2", storage.getString(keys.externalId))
+    }
+
+    @Test
+    fun `a reset during the re-ask of an identify answered unimplemented drops it`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.holdHello()
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        client.reset()
+        scheduler.runCurrent()
+        transport.answerNextHello(identifyHolds())
+        transport.releaseHello()
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        assertEquals(1, transport.identifies.size)
+        assertTrue("identify() finished after the identity was reset; it was not applied" in logger.debugs)
+    }
+
+    @Test
+    fun `an opt-out during the re-ask of an identify answered unimplemented drops it`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.holdHello()
+
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        // Consent leaves, and comes back, while the server is asked again.
+        client.optOutTracking()
+        client.optInTracking()
+        scheduler.runCurrent()
+        transport.answerNextHello(identifyHolds())
+        transport.releaseHello()
+        scheduler.runCurrent()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        // Opting out forgets the identity, so the call no longer belongs to anyone and is not kept.
+        assertEquals(1, transport.identifies.size)
+        assertTrue("identify() finished after the identity was reset; it was not applied" in logger.debugs)
+    }
+
+    @Test
+    fun `a kept identify survives destroy`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        assertTrue(destroyed.isCompleted)
+        assertEquals(emptyList(), transport.identifies)
+        val anonymousId = anonymousId()
+        assertEquals(listOf(StoredIdentify("user-1", emptyMap(), anonymousId)), keptCalls())
+        assertTrue("Keeping identify() for the next Pug.init()" in logger.debugs)
+
+        // The next launch, on a server that now takes identify.
+        client(destroyed)
+        scheduler.runCurrent()
+
+        val sent = transport.identifies.single()
+        assertEquals("user-1", sent.externalId)
+        assertEquals(anonymousId, sent.anonymousId)
+        assertTrue("identify() from an earlier launch waits for the server" in logger.debugs)
+        assertEquals("user-1", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a kept identify survives a killed process`() {
+        transport.answerNextHello(identifyHolds())
+        val killed = TestCoroutineScheduler()
+        val client = client(worker = StandardTestDispatcher(killed))
+        client.identify("user-1", null)
+        killed.runCurrent()
+        assertEquals(1, transport.helloRequests.size)
+
+        // The process dies holding the call: no destroy, and its worker never runs again.
+        client()
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1"), transport.identifies.map { it.externalId })
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `an unreadable stored identify is dropped`() {
+        storage.putString(keys.keptIdentify, "not json")
+
+        client()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+        assertTrue("A stored identify() could not be read; it was dropped" in logger.debugs)
+        assertEquals(emptyList(), transport.identifies)
+    }
+
+    @Test
+    fun `a restored identify goes before a newer one`() {
+        storeKeptIdentify()
+        val client = client()
+        client.identify("user-2", null)
+        transport.hold()
+
+        // Hello lets identify run: only the restored call goes, carrying the history it was made under.
+        scheduler.runCurrent()
+        assertEquals(listOf(IdentifyRequest("user-1", emptyMap(), "anon-1")), transport.identifies)
+
+        // Once it has landed, the newer call goes, without the anonymous id the restored call linked.
+        transport.releaseAll()
+        scheduler.runCurrent()
+
+        assertEquals(IdentifyRequest("user-2", emptyMap(), null), transport.identifies.last())
+        assertEquals(2, transport.identifies.size)
+        assertEquals("user-2", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a restored identify answered unimplemented stays first`() {
+        storeKeptIdentify()
+        val client = client()
+        client.identify("user-2", null)
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.answerNextHello(served())
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+
+        scheduler.runCurrent()
+        // The re-ask brought no answer: the restored call is kept, still first, and the newer one waits behind it.
+        assertEquals(listOf("user-1"), transport.identifies.map { it.externalId })
+        assertEquals(listOf("user-1", "user-2"), keptCalls().map { it.externalId })
+        assertEquals(emptyList(), logger.errors)
+
+        // Hello next settles on its failure backoff.
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1", "user-1", "user-2"), transport.identifies.map { it.externalId })
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a restored identify cut off by destroy goes again next launch`() {
+        storeKeptIdentify()
+        val client = client()
+        transport.hold()
+        scheduler.runCurrent()
+        assertEquals(1, transport.identifies.size)
+
+        // destroy waits its ten seconds for the call, then cancels it.
+        val destroyed = client.destroy()
+        scheduler.advanceTimeBy(TEARDOWN_TIMEOUT_MS)
+        scheduler.runCurrent()
+        assertTrue(destroyed.isCompleted)
+        assertEquals(listOf(StoredIdentify("user-1", emptyMap(), "anon-1")), keptCalls())
+
+        transport.releaseAll()
+        client(destroyed)
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1", "user-1"), transport.identifies.map { it.externalId })
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `destroy while the restored identify is in flight sends nothing more`() {
+        storeKeptIdentify()
+        val client = client()
+        client.identify("user-2", null)
+        transport.hold()
+        scheduler.runCurrent()
+
+        // The restored call lands while destroy waits for it: the newer call stays for the next launch.
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+        transport.releaseAll()
+        scheduler.runCurrent()
+
+        assertTrue(destroyed.isCompleted)
+        assertEquals(listOf("user-1"), transport.identifies.map { it.externalId })
+        assertEquals(listOf(StoredIdentify("user-2", emptyMap(), "anon-1")), keptCalls())
+        assertTrue("Keeping identify() for the next Pug.init()" in logger.debugs)
+    }
+
+    @Test
+    fun `reset() drops a restored identify`() {
+        storeKeptIdentify()
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        scheduler.runCurrent()
+
+        client.reset()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.identifies)
+        assertNull(storage.getString(keys.keptIdentify))
+        assertTrue("identify() was dropped: reset() ran while it waited for the server" in logger.debugs)
+    }
+
+    @Test
+    fun `an opt-out drops a restored identify`() {
+        storeKeptIdentify()
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        scheduler.runCurrent()
+
+        // Opting back in asks Hello again, on a server that now takes identify.
+        client.optOutTracking()
+        client.optInTracking()
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS)
+        scheduler.runCurrent()
+
+        assertEquals(emptyList(), transport.identifies)
+        assertNull(storage.getString(keys.keptIdentify))
+        assertTrue(
+            "identify() was dropped: tracking consent was denied while it waited for the server" in logger.debugs,
+        )
+    }
+
+    @Test
+    fun `a restored identify whose send fails is dropped, and the newer call goes`() {
+        storeKeptIdentify()
+        transport.holdHello()
+        val client = client()
+        client.identify("user-2", null)
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNAVAILABLE)
+
+        // Hello lets identify run: user-1 goes and fails, which settles it.
+        transport.releaseHello()
+        scheduler.runCurrent()
+
+        assertTrue(logger.errors.any { it.startsWith("identify() failed") })
+        // Nothing linked anon-1, so user-2 carries it.
+        assertEquals(listOf("user-1", "user-2"), transport.identifies.map { it.externalId })
+        assertEquals(IdentifyRequest("user-2", emptyMap(), "anon-1"), transport.identifies.last())
+        assertEquals("user-2", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a restored identify answered unimplemented whose re-ask lets it run is dropped, and the newer call goes`() {
+        storeKeptIdentify()
+        transport.holdHello()
+        val client = client()
+        client.identify("user-2", null)
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+
+        // Hello lets identify run: user-1 goes, is answered unimplemented, and the re-ask's fresh answer still
+        // lets identify run.
+        transport.releaseHello()
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.helloRequests.size)
+        assertTrue(logger.errors.any { it.startsWith("identify() failed") })
+        assertEquals(listOf("user-1", "user-2"), transport.identifies.map { it.externalId })
+        assertEquals("user-2", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a newer identify replaces the second call an earlier launch kept`() {
+        storeKeptIdentify(listOf("user-1", "user-k"))
+        transport.holdHello()
+        val client = client()
+        client.identify("user-2", null)
+        scheduler.runCurrent()
+        // The newest call takes the second place; the first stays first.
+        assertEquals(listOf("user-1", "user-2"), keptCalls().map { it.externalId })
+
+        transport.releaseHello()
+        scheduler.runCurrent()
+
+        assertEquals(listOf("user-1", "user-2"), transport.identifies.map { it.externalId })
+        assertEquals("user-2", storage.getString(keys.externalId))
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `dryRun leaves a stored identify alone`() {
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+        val client = client { dryRun = true }
+        scheduler.runCurrent()
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        assertTrue(destroyed.isCompleted)
+        assertEquals(STORED_IDENTIFY, storage.getString(keys.keptIdentify))
+        assertFalse("identify() from an earlier launch waits for the server" in logger.debugs)
+        assertFalse("Keeping identify() for the next Pug.init()" in logger.debugs)
+    }
+
+    @Test
+    fun `reset() removes the stored identify`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        assertEquals(listOf("user-1"), keptCalls().map { it.externalId })
+
+        client.reset()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `reset() in a dryRun launch removes the stored identify`() {
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+        val client = client { dryRun = true }
+
+        // The call was never restored, so only storage holds it.
+        client.reset()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `an opt-out removes the stored identify`() {
+        transport.answerNextHello(identifyHolds())
+        val client = client()
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        assertEquals(listOf("user-1"), keptCalls().map { it.externalId })
+
+        client.optOutTracking()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a recorded denial at start drops the stored identify`() {
+        storage.putString(keys.consent, "denied")
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+
+        client()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+    }
+
+    @Test
+    fun `a denial by default at start drops the stored identify`() {
+        storage.putString(keys.keptIdentify, STORED_IDENTIFY)
+        val client = client { defaultTrackingConsent = DENIED }
+        scheduler.runCurrent()
+
+        // Consent granted later sends nothing the earlier launch kept.
+        client.optInTracking()
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+        assertEquals(emptyList(), transport.identifies)
+    }
+
+    @Test
+    fun `a newer identify replaces the stored one`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextIdentify(RpcCode.UNIMPLEMENTED)
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+        client.identify("user-1", null)
+        scheduler.runCurrent()
+        // Kept with no fresh answer, and stored.
+        assertEquals(listOf("user-1"), keptCalls().map { it.externalId })
+
+        // The last answer still lets identify run, so the newer call goes out in its place.
+        client.identify("user-2", null)
+        scheduler.runCurrent()
+
+        assertNull(storage.getString(keys.keptIdentify))
+        assertEquals(listOf("user-1", "user-2"), transport.identifies.map { it.externalId })
+    }
+
+    @Test
+    fun `a batch answered unimplemented whose re-ask fails is kept`() {
+        val client = client { batchMaxSize = 1 }
+        scheduler.runCurrent()
+        transport.batchFailure = RpcCode.UNIMPLEMENTED
+        repeat(7) { transport.failNextHello(RpcCode.UNAVAILABLE) }
+
+        client.track("a", null, null)
+        scheduler.advanceTimeBy(105_000)
+        scheduler.runCurrent()
+
+        // The batch goes again each time Hello settles, never at once. Each round counts two failed asks,
+        // the scheduled one and the immediate re-ask, so the gaps grow fourfold: 5 s, 20 s, 80 s.
+        assertEquals(listOf(0L, 5_000, 25_000, 105_000), transport.batchTimes)
+        assertEquals(listOf("a"), stored().map { it.kind })
+        assertEquals(emptyList(), logger.errors)
+        assertEquals(
+            listOf(
+                "Sending 1 event failed (unimplemented: scripted); retrying once CheckCompatibility is asked again. " +
+                    "Until a send succeeds, failures are logged at debug level",
+            ),
+            logger.warnings,
+        )
+    }
+
+    @Test
+    fun `flush() leaves a parked batch parked`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        transport.failNextHello(RpcCode.UNAVAILABLE)
+        client.track("a", null, null)
+        client.flush()
+        scheduler.runCurrent()
+        // Sent, answered unimplemented, and re-asked with no answer: parked.
+        assertEquals(listOf(0L), transport.batchTimes)
+
+        // However often the app flushes, the batch waits for the gate.
+        client.flush()
+        client.flush()
+        scheduler.runCurrent()
+        assertEquals(listOf(0L), transport.batchTimes)
+        // The gate's next settle, its 5 s retry, sends it.
+        scheduler.advanceTimeBy(5_000)
+        scheduler.runCurrent()
+
+        assertEquals(listOf(0L, 5_000L), transport.batchTimes)
+        assertNull(storage.getString(keys.queue))
+    }
+
+    @Test
+    fun `a batch answered unimplemented while destroy drains is kept for the next launch`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        // Destroy asks Hello nothing more, so the re-ask brings no answer and the batch stays.
+        assertTrue(destroyed.isCompleted)
+        assertEquals(1, transport.helloRequests.size)
+        assertEquals(listOf("a"), stored().map { it.kind })
+    }
+
+    @Test
+    fun `destroy before the first answer keeps events on disk`() {
+        val client = client()
+        client.track("a", null, null)
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        // destroy ignores the answer in flight, so nothing decides the final flush: the events wait.
+        assertTrue(destroyed.isCompleted)
+        assertEquals(emptyList(), transport.batches)
+        assertEquals(listOf("a"), stored().map { it.kind })
+    }
+
+    @Test
+    fun `destroy during a re-ask whose Hello hangs does not wait for it`() {
+        val client = client()
+        scheduler.runCurrent()
+        transport.failNextBatch(RpcCode.UNIMPLEMENTED)
+        transport.holdHello()
+        client.track("a", null, null)
+        client.flush()
+        scheduler.runCurrent()
+        assertEquals(2, transport.helloRequests.size)
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+
+        // Destroy ends the hanging ask: the re-ask brings no answer, and the batch stays for the next launch.
+        assertTrue(destroyed.isCompleted)
+        assertEquals(listOf("a"), stored().map { it.kind })
+    }
+
+    @Test
+    fun `destroy while events hold keeps them stored and does not wait for Hello`() {
+        transport.holdHello()
+        val client = client()
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        val destroyed = client.destroy()
+        scheduler.runCurrent()
+        assertTrue(destroyed.isCompleted)
+        assertEquals(listOf("a"), stored().map { it.kind })
+        assertEquals(emptyList(), transport.batches)
+        transport.releaseHello()
+        client(previousTeardown = destroyed)
+        scheduler.runCurrent()
+
+        assertEquals(listOf(listOf("a")), transport.kinds)
+    }
+
+    @Test
+    fun `after destroy, nothing is asked or sent, however long time runs`() {
+        val client = client()
+        // Hello answers first, so events run: one batch goes, and stays in flight.
+        scheduler.runCurrent()
+        transport.hold()
+        client.track("a", null, null)
+        client.flush()
+        scheduler.runCurrent()
+        // An hour on, the next event refreshes the answer, which now holds events: the re-check falls due 5
+        // minutes on.
+        scheduler.advanceTimeBy(HOUR)
+        transport.answerNextHello(eventsHold())
+        client.track("b", null, null)
+        scheduler.runCurrent()
+        assertEquals(2, transport.helloRequests.size)
+        assertEquals(1, transport.batches.size)
+
+        // Destroyed 5 s before the re-check, so it falls due while teardown waits its ten seconds for the batch in
+        // flight, which destroy then cancels; the cancelled call still finishes.
+        scheduler.advanceTimeBy(HOLD_RECHECK_MS - 5_000)
+        val teardown = client.destroy()
+        scheduler.advanceTimeBy(TEARDOWN_TIMEOUT_MS)
+        scheduler.runCurrent()
+        assertTrue(teardown.isCompleted)
+        transport.releaseAll()
+        // Past the hourly refresh and the longest backoff.
+        scheduler.advanceTimeBy(2 * HOUR)
+        scheduler.runCurrent()
+
+        assertEquals(2, transport.helloRequests.size)
+        assertEquals(1, transport.batches.size)
+        assertEquals(emptyList(), transport.identifies)
+    }
+
+    private fun client(
+        previousTeardown: Job? = null,
+        worker: CoroutineDispatcher = this.worker,
+        configure: Options.Builder.() -> Unit = {},
+    ): Client {
         val options =
             Options("pub_key") {
                 logger = this@ClientTest.logger
@@ -763,6 +1568,21 @@ class ClientTest {
         ).also { it.start(previousTeardown) }
     }
 
+    // A launch whose predecessor kept identify() calls, user-1 alone by default, made under the anonymous id it
+    // restores, anon-1.
+    private fun storeKeptIdentify(externalIds: List<String> = listOf("user-1")) {
+        storage.putString(keys.profile, """{"anonymousId":"anon-1"}""")
+        val calls = externalIds.joinToString(",") { """{"externalId":"$it","traits":{},"anonymousId":"anon-1"}""" }
+        storage.putString(keys.keptIdentify, """{"format":1,"calls":[$calls]}""")
+    }
+
+    // The identify() calls kept in storage for the next launch.
+    private fun keptCalls(): List<StoredIdentify> =
+        KeptIdentifyStore(storage, keys.keptIdentify, RecordingLogger().safe()).load()
+
+    private fun anonymousId(): String =
+        JSONObject(assertNotNull(storage.getString(keys.profile))).getString("anonymousId")
+
     private fun stored(): List<Event> {
         val array = JSONArray(assertNotNull(storage.getString(keys.queue)))
         return List(array.length()) { assertNotNull(EventJson.decode(array.getJSONObject(it))) }
@@ -778,8 +1598,29 @@ class ClientTest {
         customProperties = emptyMap(),
     )
 
+    // Hello's answer from a server that serves both packages.
+    private fun served() =
+        HelloResponse(listOf(ProtocolPackage(EVENTS, 1, SERVED, ""), ProtocolPackage(PROFILES, 1, SERVED, "")))
+
+    // Hello's answer from a server that serves events but not yet profiles, so identify holds.
+    private fun identifyHolds() = HelloResponse(listOf(ProtocolPackage(EVENTS, 1, SERVED, "")))
+
+    // ... and from one that disabled events, so they hold.
+    private fun eventsHold() =
+        HelloResponse(listOf(ProtocolPackage(EVENTS, 1, DISABLED, ""), ProtocolPackage(PROFILES, 1, SERVED, "")))
+
     private companion object {
         const val PROJECT = "proj_1"
         const val START = 1_760_000_000_000L
+        const val HOUR = 3_600_000L
+        const val HOLD_RECHECK_MS = 300_000L
+
+        // identify("user-1") as an earlier launch stored it, made under anon-1.
+        const val STORED_IDENTIFY =
+            """{"format":1,"calls":[{"externalId":"user-1","traits":{},"anonymousId":"anon-1"}]}"""
+
+        // public.protocol.v1.PackageStatus, by wire number.
+        const val SERVED = 1
+        const val DISABLED = 3
     }
 }

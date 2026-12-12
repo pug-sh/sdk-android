@@ -1,4 +1,5 @@
 import org.gradle.api.artifacts.dsl.LockMode
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
@@ -53,6 +54,10 @@ kotlin {
         apiVersion = KotlinVersion.KOTLIN_2_0
         languageVersion = KotlinVersion.KOTLIN_2_0
         allWarningsAsErrors = true
+        // A body in a public interface compiles to a Java default method, so a Java class implementing the
+        // interface (a Logger, say) keeps compiling when a method with a body is added. ENABLE also writes
+        // the DefaultImpls bridges that code compiled with the older default mode calls.
+        jvmDefault = JvmDefaultMode.ENABLE
         // A Java caller passing null for a non-null parameter must get a logged no-op, not Kotlin's
         // entry-point NullPointerException.
         freeCompilerArgs.add("-Xno-param-assertions")
