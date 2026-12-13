@@ -77,7 +77,7 @@ class ClientPlatformTest {
     @OptIn(WrapperApi::class)
     @Test
     fun `events the SDK tracks itself name the SDK built on this one instead, as tracked ones do`() {
-        assertEveryEventNames("sdk-react-native", "1.2.3") { wrapper("sdk-react-native", "1.2.3") }
+        assertEveryEventNames("sdk-react-native", "1.2.3") { wrapper(name = "sdk-react-native", version = "1.2.3") }
     }
 
     private fun assertEveryEventNames(lib: String, version: String, configure: Options.Builder.() -> Unit = {}) {

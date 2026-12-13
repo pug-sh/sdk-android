@@ -194,7 +194,7 @@ public final class sh/pug/android/Options$Builder {
 	public final synthetic fun setSessionMaxDurationMs (J)V
 	public final synthetic fun setStorage (Lsh/pug/android/Storage;)V
 	public final fun storage (Lsh/pug/android/Storage;)Lsh/pug/android/Options$Builder;
-	public final fun wrapper (Ljava/lang/String;Ljava/lang/String;)Lsh/pug/android/Options$Builder;
+	public final synthetic fun wrapper ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;)Lsh/pug/android/Options$Builder;
 }
 
 public final class sh/pug/android/OptionsKt {

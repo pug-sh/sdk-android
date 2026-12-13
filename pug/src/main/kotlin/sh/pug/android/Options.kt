@@ -34,15 +34,13 @@ public class Options private constructor(builder: Builder) {
     internal val storage: Storage? = builder.storage
     internal val defaultTrackingConsent: TrackingConsent
     internal val persistTrackingConsent: Boolean = builder.persistTrackingConsent
+    internal val sdkName: String = builder.sdkName
+    internal val sdkVersion: String = builder.sdkVersion
     internal val batchMaxSize: Int
     internal val batchMaxWaitMs: Long
     internal val batchMaxQueueSize: Int
     internal val sessionIdleTimeoutMs: Long
     internal val sessionMaxDurationMs: Long
-
-    /** `$lib` and `$sdkVersion`: this SDK's, or those of the SDK built on it ([Builder.wrapper]). */
-    internal val sdkName: String
-    internal val sdkVersion: String
 
     /** A fresh logger per caller, since each reports a throwing host logger once. */
     internal fun newLogger(): SafeLogger = SafeLogger(logger ?: LogcatLogger, debug)
@@ -70,15 +68,6 @@ public class Options private constructor(builder: Builder) {
             } else {
                 builder.defaultTrackingConsent
             }
-        val wrapper = builder.wrappedBy
-        if (wrapper != null && (isNull(wrapper.first) || isNull(wrapper.second))) {
-            log.warn("wrapper() needs a name and a version, not null; using $SDK_NAME's")
-            sdkName = SDK_NAME
-            sdkVersion = SDK_VERSION
-        } else {
-            sdkName = wrapper?.first ?: SDK_NAME
-            sdkVersion = wrapper?.second ?: SDK_VERSION
-        }
     }
 
     public class Builder(public val apiKey: String) {
@@ -157,7 +146,10 @@ public class Options private constructor(builder: Builder) {
         @set:JvmSynthetic
         public var persistTrackingConsent: Boolean = true
 
-        internal var wrappedBy: Pair<String, String>? = null
+        internal var sdkName: String = SDK_NAME
+            private set
+
+        internal var sdkVersion: String = SDK_VERSION
             private set
 
         public fun endpoint(endpoint: String): Builder = apply { this.endpoint = endpoint }
@@ -198,12 +190,16 @@ public class Options private constructor(builder: Builder) {
             apply { this.persistTrackingConsent = persistTrackingConsent }
 
         /**
-         * For a pug SDK built on this one, such as sdk-react-native: every event names it, sending [name] as
-         * `$lib` and [version] as `$sdkVersion` in place of this SDK's, as pug requires of an SDK built on
-         * another.
+         * Names the Pug SDK built on this one in every event in place of this SDK, as Pug requires: `$lib` is
+         * [name], its repository's name (`sdk-react-native`), and `$sdkVersion` is [version], its published
+         * release with no leading `v`.
          */
         @WrapperApi
-        public fun wrapper(name: String, version: String): Builder = apply { wrappedBy = name to version }
+        @JvmSynthetic
+        public fun wrapper(vararg named: NamedArguments, name: String, version: String): Builder = apply {
+            sdkName = name
+            sdkVersion = version
+        }
 
         public fun build(): Options = Options(this)
     }

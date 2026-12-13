@@ -283,7 +283,7 @@ class TrackNamespaceTest {
     @OptIn(WrapperApi::class)
     @Test
     fun `every call names the SDK built on this one instead, whatever the app passes for them`() {
-        start { wrapper("sdk-react-native", "1.2.3") }
+        start { wrapper(name = "sdk-react-native", version = "1.2.3") }
 
         assertEveryCallNames("sdk-react-native", "1.2.3")
     }
