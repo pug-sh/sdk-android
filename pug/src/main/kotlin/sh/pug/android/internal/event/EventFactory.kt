@@ -9,6 +9,9 @@ import sh.pug.android.internal.wire.Wire
 
 internal const val PLATFORM: String = "android"
 
+// `$lib`: pug knows each SDK by its repository's name, not by its Maven coordinates.
+private const val SDK_NAME = "sdk-android"
+
 // A crawler collector's kind: the server requires the crawler's request on it and no identity, so it
 // drops every SDK event of this kind.
 private const val CRAWLER_REQUEST = "crawler_request"
@@ -48,8 +51,8 @@ internal class EventFactory(
 
     /**
      * Builds the event for an already-accepted [kind] from [customProperties] the caller mapped, or
-     * returns null when it would not fit in a request. `$projectId`, `$sdkVersion` and `$platform`
-     * always come from the SDK.
+     * returns null when it would not fit in a request. `$projectId`, `$lib`, `$sdkVersion` and
+     * `$platform` always come from the SDK.
      */
     fun create(
         kind: String,
@@ -61,6 +64,7 @@ internal class EventFactory(
     ): Event? {
         val auto = LinkedHashMap(properties.mapAuto(kind, autoProperties))
         auto["\$projectId"] = PropertyValue.StringValue(projectId)
+        auto["\$lib"] = PropertyValue.StringValue(SDK_NAME)
         auto["\$sdkVersion"] = PropertyValue.StringValue(SDK_VERSION)
         auto["\$platform"] = PropertyValue.StringValue(PLATFORM)
         val event =

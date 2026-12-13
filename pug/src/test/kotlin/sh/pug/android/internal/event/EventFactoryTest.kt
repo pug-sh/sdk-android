@@ -86,7 +86,14 @@ class EventFactoryTest {
                 kind = "add_to_cart",
                 customProperties =
                     mapOf("productId" to PropertyValue.StringValue("p1"), "price" to PropertyValue.DoubleValue(9.99)),
-                autoProperties = mapOf("\$os" to "Android", "\$platform" to "spoofed", "\$projectId" to "other"),
+                autoProperties =
+                    mapOf(
+                        "\$os" to "Android",
+                        "\$lib" to "other",
+                        "\$platform" to "spoofed",
+                        "\$projectId" to "other",
+                        "\$sdkVersion" to "0.0.1",
+                    ),
                 distinctId = "anon-1",
                 sessionId = "00000000-0000-7000-8000-0000000000aa",
                 occurTimeMillis = 1_760_000_000_000L,
@@ -102,6 +109,7 @@ class EventFactoryTest {
                 autoProperties =
                     mapOf(
                         "\$os" to PropertyValue.StringValue("Android"),
+                        "\$lib" to PropertyValue.StringValue("sdk-android"),
                         "\$platform" to PropertyValue.StringValue("android"),
                         "\$projectId" to PropertyValue.StringValue("proj_1"),
                         "\$sdkVersion" to PropertyValue.StringValue(SDK_VERSION),
