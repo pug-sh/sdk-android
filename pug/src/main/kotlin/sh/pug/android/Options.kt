@@ -40,6 +40,10 @@ public class Options private constructor(builder: Builder) {
     internal val sessionIdleTimeoutMs: Long
     internal val sessionMaxDurationMs: Long
 
+    /** `$lib` and `$sdkVersion`: this SDK's, or those of the SDK built on it ([Builder.wrapper]). */
+    internal val sdkName: String
+    internal val sdkVersion: String
+
     /** A fresh logger per caller, since each reports a throwing host logger once. */
     internal fun newLogger(): SafeLogger = SafeLogger(logger ?: LogcatLogger, debug)
 
@@ -66,6 +70,15 @@ public class Options private constructor(builder: Builder) {
             } else {
                 builder.defaultTrackingConsent
             }
+        val wrapper = builder.wrappedBy
+        if (wrapper != null && (isNull(wrapper.first) || isNull(wrapper.second))) {
+            log.warn("wrapper() needs a name and a version, not null; using $SDK_NAME's")
+            sdkName = SDK_NAME
+            sdkVersion = SDK_VERSION
+        } else {
+            sdkName = wrapper?.first ?: SDK_NAME
+            sdkVersion = wrapper?.second ?: SDK_VERSION
+        }
     }
 
     public class Builder(public val apiKey: String) {
@@ -144,6 +157,9 @@ public class Options private constructor(builder: Builder) {
         @set:JvmSynthetic
         public var persistTrackingConsent: Boolean = true
 
+        internal var wrappedBy: Pair<String, String>? = null
+            private set
+
         public fun endpoint(endpoint: String): Builder = apply { this.endpoint = endpoint }
 
         public fun debug(debug: Boolean): Builder = apply { this.debug = debug }
@@ -180,6 +196,14 @@ public class Options private constructor(builder: Builder) {
 
         public fun persistTrackingConsent(persistTrackingConsent: Boolean): Builder =
             apply { this.persistTrackingConsent = persistTrackingConsent }
+
+        /**
+         * For a pug SDK built on this one, such as sdk-react-native: every event names it, sending [name] as
+         * `$lib` and [version] as `$sdkVersion` in place of this SDK's, as pug requires of an SDK built on
+         * another.
+         */
+        @WrapperApi
+        public fun wrapper(name: String, version: String): Builder = apply { wrappedBy = name to version }
 
         public fun build(): Options = Options(this)
     }

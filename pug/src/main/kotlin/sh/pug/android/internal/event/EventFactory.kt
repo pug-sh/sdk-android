@@ -1,6 +1,5 @@
 package sh.pug.android.internal.event
 
-import sh.pug.android.SDK_VERSION
 import sh.pug.android.internal.IdGenerator
 import sh.pug.android.internal.logging.SafeLogger
 import sh.pug.android.internal.wire.Event
@@ -8,9 +7,6 @@ import sh.pug.android.internal.wire.PropertyValue
 import sh.pug.android.internal.wire.Wire
 
 internal const val PLATFORM: String = "android"
-
-// `$lib`: pug knows each SDK by its repository's name, not by its Maven coordinates.
-private const val SDK_NAME = "sdk-android"
 
 // A crawler collector's kind: the server requires the crawler's request on it and no identity, so it
 // drops every SDK event of this kind.
@@ -22,6 +18,8 @@ internal fun isValidKind(kind: String): Boolean = kind.isNotEmpty() &&
 
 internal class EventFactory(
     private val projectId: String,
+    private val sdkName: String,
+    private val sdkVersion: String,
     private val logger: SafeLogger,
     private val properties: PropertyMapper,
     private val ids: IdGenerator,
@@ -64,8 +62,8 @@ internal class EventFactory(
     ): Event? {
         val auto = LinkedHashMap(properties.mapAuto(kind, autoProperties))
         auto["\$projectId"] = PropertyValue.StringValue(projectId)
-        auto["\$lib"] = PropertyValue.StringValue(SDK_NAME)
-        auto["\$sdkVersion"] = PropertyValue.StringValue(SDK_VERSION)
+        auto["\$lib"] = PropertyValue.StringValue(sdkName)
+        auto["\$sdkVersion"] = PropertyValue.StringValue(sdkVersion)
         auto["\$platform"] = PropertyValue.StringValue(PLATFORM)
         val event =
             Event(

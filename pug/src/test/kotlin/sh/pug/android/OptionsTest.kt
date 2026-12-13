@@ -29,6 +29,8 @@ class OptionsTest {
         assertTrue(options.autoInstallEvents)
         assertNull(options.logger)
         assertNull(options.storage)
+        assertEquals("sdk-android", options.sdkName)
+        assertEquals(SDK_VERSION, options.sdkVersion)
     }
 
     @Test
@@ -171,6 +173,36 @@ class OptionsTest {
 
         assertEquals(" ", options.apiKey)
         assertEquals("not a url", options.endpoint)
+    }
+
+    @OptIn(WrapperApi::class)
+    @Test
+    fun `an SDK built on this one replaces the name and version events carry`() {
+        val logger = RecordingLogger()
+
+        val dsl =
+            Options("pub_test") {
+                this.logger = logger
+                wrapper("sdk-react-native", "1.2.3")
+            }
+        val builder = Options.Builder("pub_test").logger(logger).wrapper("sdk-react-native", "1.2.3").build()
+
+        for (options in listOf(dsl, builder)) {
+            assertEquals("sdk-react-native", options.sdkName)
+            assertEquals("1.2.3", options.sdkVersion)
+        }
+        assertTrue(logger.entries.isEmpty())
+    }
+
+    @Test
+    fun `a wrapper's null name or version from Java leaves this SDK's, with a warning`() {
+        val logger = RecordingLogger()
+
+        val options = JavaTypedCallers.wrapperWithNullVersion(Options.Builder("pub_test").logger(logger)).build()
+
+        assertEquals("sdk-android", options.sdkName)
+        assertEquals(SDK_VERSION, options.sdkVersion)
+        assertEquals(listOf("wrapper() needs a name and a version, not null; using sdk-android's"), logger.warnings)
     }
 
     @Test

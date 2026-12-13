@@ -194,6 +194,7 @@ public final class sh/pug/android/Options$Builder {
 	public final synthetic fun setSessionMaxDurationMs (J)V
 	public final synthetic fun setStorage (Lsh/pug/android/Storage;)V
 	public final fun storage (Lsh/pug/android/Storage;)Lsh/pug/android/Options$Builder;
+	public final fun wrapper (Ljava/lang/String;Ljava/lang/String;)Lsh/pug/android/Options$Builder;
 }
 
 public final class sh/pug/android/OptionsKt {
@@ -512,6 +513,9 @@ public final class sh/pug/android/TrackingConsent : java/lang/Enum {
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lsh/pug/android/TrackingConsent;
 	public static fun values ()[Lsh/pug/android/TrackingConsent;
+}
+
+public abstract interface annotation class sh/pug/android/WrapperApi : java/lang/annotation/Annotation {
 }
 
 public final class sh/pug/android/events/AddToCartEvent : sh/pug/android/events/WellKnownEvent {

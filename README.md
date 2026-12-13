@@ -265,7 +265,7 @@ Every event carries these alongside its own properties:
 | Property | Value |
 | -------- | ----- |
 | `$projectId` | The project id passed to `Pug.init`. |
-| `$lib`, `$sdkVersion` | `sdk-android`, and this SDK's version. |
+| `$lib`, `$sdkVersion` | `sdk-android`, and this SDK's version. A pug SDK built on this one, such as the React Native SDK, sends its own name and version instead. |
 | `$platform` | `android` |
 | `$os`, `$osVersion` | `Android`, and the release, such as `15`. |
 | `$device`, `$deviceModel` | `Build.MODEL`, such as `Pixel 9`. When Google Play's device list has a single name for the code, the server stores that name as `$device`, such as `Galaxy S23 Ultra` for `SM-S918B`; `$deviceModel` keeps `Build.MODEL`. |

@@ -86,7 +86,7 @@ internal class Client(
 
     private val propertyMapper = PropertyMapper(logger, sdkInt)
     private val traitsMapper = TraitsMapper(logger, sdkInt)
-    private val factory = EventFactory(projectId, logger, propertyMapper, ids)
+    private val factory = EventFactory(projectId, options.sdkName, options.sdkVersion, logger, propertyMapper, ids)
 
     // The consent getters answer on the caller's thread without waiting, each from one read of
     // consentView, so no answer mixes two moments: the latest opt-in or opt-out, else what start-up
