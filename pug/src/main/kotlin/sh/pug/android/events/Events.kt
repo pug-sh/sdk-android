@@ -27,6 +27,8 @@ public class AddToCartEvent : WellKnownEvent(WellKnownEvents.ADD_TO_CART, "AddTo
 
     public fun sku(sku: String?): AddToCartEvent = apply { values[7] = sku }
 
+    public fun productName(productName: String?): AddToCartEvent = apply { values[8] = productName }
+
     public fun extra(key: String, value: Any?): AddToCartEvent = apply { putExtra(key, value) }
 }
 
@@ -388,7 +390,7 @@ public class ChatMemberAddedEvent : WellKnownEvent(WellKnownEvents.CHAT_MEMBER_A
  *
  * `conversationId` and `memberId` are required: tracking the event with any of them missing logs a warning.
  *
- * mute_duration is optional — populate when the mute is time-bounded
+ * mute_duration is optional: populate when the mute is time-bounded
  * (e.g. "mute for 1h"); leave unset for indefinite mutes.
  */
 public class ChatMemberMutedEvent : WellKnownEvent(WellKnownEvents.CHAT_MEMBER_MUTED, "ChatMemberMutedEvent") {
@@ -455,6 +457,8 @@ public class ChatMessageDeletedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSA
 
     public fun threadId(threadId: String?): ChatMessageDeletedEvent = apply { values[4] = threadId }
 
+    public fun messageType(messageType: String?): ChatMessageDeletedEvent = apply { values[5] = messageType }
+
     public fun extra(key: String, value: Any?): ChatMessageDeletedEvent = apply { putExtra(key, value) }
 }
 
@@ -463,6 +467,8 @@ public class ChatMessageDeletedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSA
  * properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
+ *
+ * `character_count` is the message's length after the edit.
  */
 public class ChatMessageEditedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAGE_EDITED, "ChatMessageEditedEvent") {
     public fun conversationId(conversationId: String): ChatMessageEditedEvent = apply { values[0] = conversationId }
@@ -473,6 +479,10 @@ public class ChatMessageEditedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAG
         apply { values[2] = conversationType }
 
     public fun threadId(threadId: String?): ChatMessageEditedEvent = apply { values[3] = threadId }
+
+    public fun messageType(messageType: String?): ChatMessageEditedEvent = apply { values[4] = messageType }
+
+    public fun characterCount(characterCount: Int): ChatMessageEditedEvent = apply { values[5] = characterCount }
 
     public fun extra(key: String, value: Any?): ChatMessageEditedEvent = apply { putExtra(key, value) }
 }
@@ -495,6 +505,8 @@ public class ChatMessageFailedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAG
 
     public fun threadId(threadId: String?): ChatMessageFailedEvent = apply { values[4] = threadId }
 
+    public fun messageType(messageType: String?): ChatMessageFailedEvent = apply { values[5] = messageType }
+
     public fun extra(key: String, value: Any?): ChatMessageFailedEvent = apply { putExtra(key, value) }
 }
 
@@ -514,6 +526,8 @@ public class ChatMessagePinnedEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAG
 
     public fun threadId(threadId: String?): ChatMessagePinnedEvent = apply { values[3] = threadId }
 
+    public fun messageType(messageType: String?): ChatMessagePinnedEvent = apply { values[4] = messageType }
+
     public fun extra(key: String, value: Any?): ChatMessagePinnedEvent = apply { putExtra(key, value) }
 }
 
@@ -532,6 +546,8 @@ public class ChatMessageReadEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAGE_
         apply { values[2] = conversationType }
 
     public fun threadId(threadId: String?): ChatMessageReadEvent = apply { values[3] = threadId }
+
+    public fun messageType(messageType: String?): ChatMessageReadEvent = apply { values[4] = messageType }
 
     public fun extra(key: String, value: Any?): ChatMessageReadEvent = apply { putExtra(key, value) }
 }
@@ -608,6 +624,8 @@ public class ChatMessageUnpinnedEvent :
         apply { values[2] = conversationType }
 
     public fun threadId(threadId: String?): ChatMessageUnpinnedEvent = apply { values[3] = threadId }
+
+    public fun messageType(messageType: String?): ChatMessageUnpinnedEvent = apply { values[4] = messageType }
 
     public fun extra(key: String, value: Any?): ChatMessageUnpinnedEvent = apply { putExtra(key, value) }
 }
@@ -785,6 +803,10 @@ public class CouponRemovedEvent : WellKnownEvent(WellKnownEvents.COUPON_REMOVED,
     public fun cartId(cartId: String?): CouponRemovedEvent = apply { values[2] = cartId }
 
     public fun reason(reason: String?): CouponRemovedEvent = apply { values[3] = reason }
+
+    public fun discountAmount(discountAmount: Double): CouponRemovedEvent = apply { values[4] = discountAmount }
+
+    public fun currency(currency: String?): CouponRemovedEvent = apply { values[5] = currency }
 
     public fun extra(key: String, value: Any?): CouponRemovedEvent = apply { putExtra(key, value) }
 }
@@ -1065,6 +1087,10 @@ public class InvoiceFailedEvent : WellKnownEvent(WellKnownEvents.INVOICE_FAILED,
 
     public fun reason(reason: String?): InvoiceFailedEvent = apply { values[4] = reason }
 
+    public fun planId(planId: String?): InvoiceFailedEvent = apply { values[5] = planId }
+
+    public fun planName(planName: String?): InvoiceFailedEvent = apply { values[6] = planName }
+
     public fun extra(key: String, value: Any?): InvoiceFailedEvent = apply { putExtra(key, value) }
 }
 
@@ -1082,6 +1108,10 @@ public class InvoicePaidEvent : WellKnownEvent(WellKnownEvents.INVOICE_PAID, "In
     public fun amount(amount: Double): InvoicePaidEvent = apply { values[2] = amount }
 
     public fun currency(currency: String?): InvoicePaidEvent = apply { values[3] = currency }
+
+    public fun planId(planId: String?): InvoicePaidEvent = apply { values[4] = planId }
+
+    public fun planName(planName: String?): InvoicePaidEvent = apply { values[5] = planName }
 
     public fun extra(key: String, value: Any?): InvoicePaidEvent = apply { putExtra(key, value) }
 }
@@ -1206,6 +1236,10 @@ public class PaymentFailedEvent : WellKnownEvent(WellKnownEvents.PAYMENT_FAILED,
 
     public fun reason(reason: String?): PaymentFailedEvent = apply { values[5] = reason }
 
+    public fun planId(planId: String?): PaymentFailedEvent = apply { values[6] = planId }
+
+    public fun planName(planName: String?): PaymentFailedEvent = apply { values[7] = planName }
+
     public fun extra(key: String, value: Any?): PaymentFailedEvent = apply { putExtra(key, value) }
 }
 
@@ -1253,6 +1287,10 @@ public class PaymentSucceededEvent : WellKnownEvent(WellKnownEvents.PAYMENT_SUCC
 
     public fun currency(currency: String?): PaymentSucceededEvent = apply { values[4] = currency }
 
+    public fun planId(planId: String?): PaymentSucceededEvent = apply { values[5] = planId }
+
+    public fun planName(planName: String?): PaymentSucceededEvent = apply { values[6] = planName }
+
     public fun extra(key: String, value: Any?): PaymentSucceededEvent = apply { putExtra(key, value) }
 }
 
@@ -1262,7 +1300,7 @@ public class PaymentSucceededEvent : WellKnownEvent(WellKnownEvents.PAYMENT_SUCC
  *
  * `listId` is required: tracking the event without it logs a warning.
  *
- * A list/category/search-results impression — fired when the user views a
+ * A list/category/search-results impression, fired when the user views a
  * collection of products rather than a single product detail page.
  */
 public class ProductListViewedEvent : WellKnownEvent(WellKnownEvents.PRODUCT_LIST_VIEWED, "ProductListViewedEvent") {
@@ -1305,8 +1343,9 @@ public class ProductViewedEvent : WellKnownEvent(WellKnownEvents.PRODUCT_VIEWED,
  * The `purchase` event, for `Pug.track(event)`. From Kotlin, `Pug.track.purchase(…)` takes the same properties as named
  * arguments.
  *
- * Equivalent to Segment's "Order Completed" event. Fires once per successful
- * order, after payment is confirmed.
+ * Fires once per successful order, after payment is confirmed. Common
+ * `payment_method` values: "card", "apple_pay", "google_pay", "paypal",
+ * "upi", "sepa_debit", "ach", "ideal".
  */
 public class PurchaseEvent : WellKnownEvent(WellKnownEvents.PURCHASE, "PurchaseEvent") {
     public fun productId(productId: String?): PurchaseEvent = apply { values[0] = productId }
@@ -1324,6 +1363,10 @@ public class PurchaseEvent : WellKnownEvent(WellKnownEvents.PURCHASE, "PurchaseE
     public fun brand(brand: String?): PurchaseEvent = apply { values[6] = brand }
 
     public fun sku(sku: String?): PurchaseEvent = apply { values[7] = sku }
+
+    public fun productName(productName: String?): PurchaseEvent = apply { values[8] = productName }
+
+    public fun paymentMethod(paymentMethod: String?): PurchaseEvent = apply { values[9] = paymentMethod }
 
     public fun extra(key: String, value: Any?): PurchaseEvent = apply { putExtra(key, value) }
 }
@@ -1411,6 +1454,8 @@ public class RemoveFromCartEvent : WellKnownEvent(WellKnownEvents.REMOVE_FROM_CA
 
     public fun sku(sku: String?): RemoveFromCartEvent = apply { values[7] = sku }
 
+    public fun productName(productName: String?): RemoveFromCartEvent = apply { values[8] = productName }
+
     public fun extra(key: String, value: Any?): RemoveFromCartEvent = apply { putExtra(key, value) }
 }
 
@@ -1456,6 +1501,51 @@ public class SearchResultClickedEvent :
 }
 
 /**
+ * The `share` event, for `Pug.track(event)`. From Kotlin, `Pug.track.share(…)` takes the same properties as named
+ * arguments.
+ *
+ * Common `content_type` values: "article", "product", "image", "video",
+ * "link". Common `method` values: "copy_link", "email", "sms", "whatsapp",
+ * "facebook", "x", "linkedin". `item_id` is the shared item's own
+ * identifier, such as a product or post id.
+ */
+public class ShareEvent : WellKnownEvent(WellKnownEvents.SHARE, "ShareEvent") {
+    public fun contentType(contentType: String?): ShareEvent = apply { values[0] = contentType }
+
+    public fun method(method: String?): ShareEvent = apply { values[1] = method }
+
+    public fun itemId(itemId: String?): ShareEvent = apply { values[2] = itemId }
+
+    public fun extra(key: String, value: Any?): ShareEvent = apply { putExtra(key, value) }
+}
+
+/**
+ * The `signin` event, for `Pug.track(event)`. From Kotlin, `Pug.track.signin(…)` takes the same properties as named
+ * arguments.
+ *
+ * `method` is how the person signed in. Common values: "email", "google",
+ * "github", "apple", "sso" (an organization's SAML or OIDC identity provider).
+ */
+public class SigninEvent : WellKnownEvent(WellKnownEvents.SIGNIN, "SigninEvent") {
+    public fun method(method: String?): SigninEvent = apply { values[0] = method }
+
+    public fun extra(key: String, value: Any?): SigninEvent = apply { putExtra(key, value) }
+}
+
+/**
+ * The `signup` event, for `Pug.track(event)`. From Kotlin, `Pug.track.signup(…)` takes the same properties as named
+ * arguments.
+ *
+ * `method` is how the person signed up. Common values: "email", "google",
+ * "github", "apple", "sso" (an organization's SAML or OIDC identity provider).
+ */
+public class SignupEvent : WellKnownEvent(WellKnownEvents.SIGNUP, "SignupEvent") {
+    public fun method(method: String?): SignupEvent = apply { values[0] = method }
+
+    public fun extra(key: String, value: Any?): SignupEvent = apply { putExtra(key, value) }
+}
+
+/**
  * The `sort_changed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.sortChanged(…)` takes the same properties
  * as named arguments.
  *
@@ -1483,6 +1573,8 @@ public class SubscriptionCanceledEvent :
 
     public fun reason(reason: String?): SubscriptionCanceledEvent = apply { values[2] = reason }
 
+    public fun planName(planName: String?): SubscriptionCanceledEvent = apply { values[3] = planName }
+
     public fun extra(key: String, value: Any?): SubscriptionCanceledEvent = apply { putExtra(key, value) }
 }
 
@@ -1500,6 +1592,11 @@ public class SubscriptionChangedEvent :
 
     public fun newPlanId(newPlanId: String?): SubscriptionChangedEvent = apply { values[2] = newPlanId }
 
+    public fun previousPlanName(previousPlanName: String?): SubscriptionChangedEvent =
+        apply { values[3] = previousPlanName }
+
+    public fun newPlanName(newPlanName: String?): SubscriptionChangedEvent = apply { values[4] = newPlanName }
+
     public fun extra(key: String, value: Any?): SubscriptionChangedEvent = apply { putExtra(key, value) }
 }
 
@@ -1515,6 +1612,8 @@ public class SubscriptionPausedEvent : WellKnownEvent(WellKnownEvents.SUBSCRIPTI
     public fun planId(planId: String?): SubscriptionPausedEvent = apply { values[1] = planId }
 
     public fun reason(reason: String?): SubscriptionPausedEvent = apply { values[2] = reason }
+
+    public fun planName(planName: String?): SubscriptionPausedEvent = apply { values[3] = planName }
 
     public fun extra(key: String, value: Any?): SubscriptionPausedEvent = apply { putExtra(key, value) }
 }
@@ -1535,6 +1634,8 @@ public class SubscriptionRenewedEvent :
 
     public fun currency(currency: String?): SubscriptionRenewedEvent = apply { values[3] = currency }
 
+    public fun planName(planName: String?): SubscriptionRenewedEvent = apply { values[4] = planName }
+
     public fun extra(key: String, value: Any?): SubscriptionRenewedEvent = apply { putExtra(key, value) }
 }
 
@@ -1551,6 +1652,8 @@ public class SubscriptionResumedEvent :
     public fun planId(planId: String?): SubscriptionResumedEvent = apply { values[1] = planId }
 
     public fun reason(reason: String?): SubscriptionResumedEvent = apply { values[2] = reason }
+
+    public fun planName(planName: String?): SubscriptionResumedEvent = apply { values[3] = planName }
 
     public fun extra(key: String, value: Any?): SubscriptionResumedEvent = apply { putExtra(key, value) }
 }
@@ -1570,6 +1673,8 @@ public class SubscriptionStartedEvent :
     public fun amount(amount: Double): SubscriptionStartedEvent = apply { values[2] = amount }
 
     public fun currency(currency: String?): SubscriptionStartedEvent = apply { values[3] = currency }
+
+    public fun planName(planName: String?): SubscriptionStartedEvent = apply { values[4] = planName }
 
     public fun extra(key: String, value: Any?): SubscriptionStartedEvent = apply { putExtra(key, value) }
 }
@@ -1591,6 +1696,8 @@ public class SubscriptionTrialWillEndEvent :
     public fun planId(planId: String?): SubscriptionTrialWillEndEvent = apply { values[1] = planId }
 
     public fun trialId(trialId: String?): SubscriptionTrialWillEndEvent = apply { values[2] = trialId }
+
+    public fun planName(planName: String?): SubscriptionTrialWillEndEvent = apply { values[3] = planName }
 
     public fun extra(key: String, value: Any?): SubscriptionTrialWillEndEvent = apply { putExtra(key, value) }
 }
@@ -1672,6 +1779,9 @@ public class SurveyStartedEvent : WellKnownEvent(WellKnownEvents.SURVEY_STARTED,
 /**
  * The `trial_converted` event, for `Pug.track(event)`. From Kotlin, `Pug.track.trialConverted(…)` takes the same
  * properties as named arguments.
+ *
+ * `amount` is the price of the plan the trial converted to. The first charge
+ * arrives as its own invoice_paid or payment_succeeded, so don't sum the two.
  */
 public class TrialConvertedEvent : WellKnownEvent(WellKnownEvents.TRIAL_CONVERTED, "TrialConvertedEvent") {
     public fun trialId(trialId: String?): TrialConvertedEvent = apply { values[0] = trialId }
@@ -1679,6 +1789,12 @@ public class TrialConvertedEvent : WellKnownEvent(WellKnownEvents.TRIAL_CONVERTE
     public fun subscriptionId(subscriptionId: String?): TrialConvertedEvent = apply { values[1] = subscriptionId }
 
     public fun planId(planId: String?): TrialConvertedEvent = apply { values[2] = planId }
+
+    public fun amount(amount: Double): TrialConvertedEvent = apply { values[3] = amount }
+
+    public fun currency(currency: String?): TrialConvertedEvent = apply { values[4] = currency }
+
+    public fun planName(planName: String?): TrialConvertedEvent = apply { values[5] = planName }
 
     public fun extra(key: String, value: Any?): TrialConvertedEvent = apply { putExtra(key, value) }
 }
@@ -1691,6 +1807,8 @@ public class TrialStartedEvent : WellKnownEvent(WellKnownEvents.TRIAL_STARTED, "
     public fun trialId(trialId: String?): TrialStartedEvent = apply { values[0] = trialId }
 
     public fun planId(planId: String?): TrialStartedEvent = apply { values[1] = planId }
+
+    public fun planName(planName: String?): TrialStartedEvent = apply { values[2] = planName }
 
     public fun extra(key: String, value: Any?): TrialStartedEvent = apply { putExtra(key, value) }
 }
@@ -1782,6 +1900,12 @@ public class WishlistAddedEvent : WellKnownEvent(WellKnownEvents.WISHLIST_ADDED,
 
     public fun currency(currency: String?): WishlistAddedEvent = apply { values[3] = currency }
 
+    public fun category(category: String?): WishlistAddedEvent = apply { values[4] = category }
+
+    public fun brand(brand: String?): WishlistAddedEvent = apply { values[5] = brand }
+
+    public fun productName(productName: String?): WishlistAddedEvent = apply { values[6] = productName }
+
     public fun extra(key: String, value: Any?): WishlistAddedEvent = apply { putExtra(key, value) }
 }
 
@@ -1795,6 +1919,16 @@ public class WishlistRemovedEvent : WellKnownEvent(WellKnownEvents.WISHLIST_REMO
     public fun productId(productId: String): WishlistRemovedEvent = apply { values[0] = productId }
 
     public fun wishlistId(wishlistId: String?): WishlistRemovedEvent = apply { values[1] = wishlistId }
+
+    public fun price(price: Double): WishlistRemovedEvent = apply { values[2] = price }
+
+    public fun currency(currency: String?): WishlistRemovedEvent = apply { values[3] = currency }
+
+    public fun category(category: String?): WishlistRemovedEvent = apply { values[4] = category }
+
+    public fun brand(brand: String?): WishlistRemovedEvent = apply { values[5] = brand }
+
+    public fun productName(productName: String?): WishlistRemovedEvent = apply { values[6] = productName }
 
     public fun extra(key: String, value: Any?): WishlistRemovedEvent = apply { putExtra(key, value) }
 }

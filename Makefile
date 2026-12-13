@@ -10,7 +10,7 @@
 # BSR module + pinned commit that proto/ is vendored from. To bump: `make proto-latest`, set
 # PROTO_COMMIT, then `make sync-protos protos` and review the diff.
 PROTO_MODULE := buf.build/pugsh/pug
-PROTO_COMMIT := 432c927edc274179ad23f1498a6ad20d
+PROTO_COMMIT := 4139774705004e4eaff8ad8cadd7ff2f
 # An allowlist: buf adds the transitive imports (buf/validate). sdk/devices is left out on purpose,
 # since this SDK does no device registration.
 PROTO_PATHS := --path sdk/events/v1 --path sdk/profiles/v1 --path common/events/v1 --path common/v1/property_value.proto

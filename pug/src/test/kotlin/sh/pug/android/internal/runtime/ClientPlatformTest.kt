@@ -18,6 +18,7 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import sh.pug.android.MemoryStorage
 import sh.pug.android.Options
+import sh.pug.android.SDK_VERSION
 import sh.pug.android.TrackingConsent
 import sh.pug.android.TrackingConsent.DENIED
 import sh.pug.android.TrackingConsent.GRANTED
@@ -65,6 +66,26 @@ class ClientPlatformTest {
         assertEquals(IntValue(411), auto["\$screenWidth"])
         assertEquals(StringValue(PROJECT), auto["\$projectId"])
         assertNull(auto["\$url"])
+    }
+
+    @Test
+    fun `events the SDK tracks itself name the SDK and its version, as tracked ones do`() {
+        val platform = FakePlatform(appVersion = "1.0")
+        val client = client(platform) { batchMaxSize = 1 }
+
+        platform.foreground()
+        platform.resume("com.example.HomeActivity")
+        client.track("a", null, null)
+        scheduler.runCurrent()
+        platform.background()
+        scheduler.runCurrent()
+
+        val events = transport.batches.flatten()
+        assertEquals(setOf("app_install", "app_open", "screen_view", "a", "app_close"), events.map { it.kind }.toSet())
+        for (event in events) {
+            assertEquals(StringValue("sdk-android"), event.autoProperties["\$lib"], event.kind)
+            assertEquals(StringValue(SDK_VERSION), event.autoProperties["\$sdkVersion"], event.kind)
+        }
     }
 
     @Test

@@ -264,7 +264,8 @@ Every event carries these alongside its own properties:
 
 | Property | Value |
 | -------- | ----- |
-| `$projectId`, `$sdkVersion` | The project id passed to `Pug.init`, and this SDK's version. |
+| `$projectId` | The project id passed to `Pug.init`. |
+| `$lib`, `$sdkVersion` | `sdk-android`, and this SDK's version. |
 | `$platform` | `android` |
 | `$os`, `$osVersion` | `Android`, and the release, such as `15`. |
 | `$device`, `$deviceModel` | `Build.MODEL`, such as `Pixel 9`. When Google Play's device list has a single name for the code, the server stores that name as `$device`, such as `Galaxy S23 Ultra` for `SM-S918B`; `$deviceModel` keeps `Build.MODEL`. |
@@ -341,7 +342,7 @@ Pug.track(new PurchaseEvent().orderId("o-1").amount(89).currency("USD").extra("c
 Pug.track(new AddToCartEvent().productId("sku-1").price(9.99).quantity(2),
         new TrackOptions.Builder().immediate(true).build());
 Pug.track(new VideoPlayEvent().videoId("v1").positionMs(1_500));
-Pug.track.signup();                            // an event without properties has no class
+Pug.track.signout();                           // an event without properties has no class
 ```
 
 Each well-known event with properties has a class in `sh.pug.android.events` with a setter for every
@@ -355,11 +356,11 @@ instead of throwing; each class's documentation names its required properties. `
 work in a `switch`.
 
 From Java, `Pug.track` has methods only for the events without properties, such as
-`Pug.track.signup()`, with overloads that add `extras` and then `options`. The others are hidden
+`Pug.track.signout()`, with overloads that add `extras` and then `options`. The others are hidden
 from Java, so each event has one typed form there. When Pug adds a property to an event schema, an
 event object gains a setter. A property that becomes required is no compile error from Java: events
 that leave it unset log a warning. An event without properties that gains one moves from
-`Pug.track.signup()` to an object. The changelog says so.
+`Pug.track.signout()` to an object. The changelog says so.
 
 ## R8 and ProGuard
 
