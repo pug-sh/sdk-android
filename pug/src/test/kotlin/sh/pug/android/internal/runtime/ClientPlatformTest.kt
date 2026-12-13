@@ -22,6 +22,7 @@ import sh.pug.android.SDK_VERSION
 import sh.pug.android.TrackingConsent
 import sh.pug.android.TrackingConsent.DENIED
 import sh.pug.android.TrackingConsent.GRANTED
+import sh.pug.android.WrapperApi
 import sh.pug.android.internal.FixedRandom
 import sh.pug.android.internal.RecordingLogger
 import sh.pug.android.internal.SequentialIds
@@ -70,8 +71,22 @@ class ClientPlatformTest {
 
     @Test
     fun `events the SDK tracks itself name the SDK and its version, as tracked ones do`() {
+        assertEveryEventNames("sdk-android", SDK_VERSION)
+    }
+
+    @OptIn(WrapperApi::class)
+    @Test
+    fun `events the SDK tracks itself name the SDK built on this one instead, as tracked ones do`() {
+        assertEveryEventNames("sdk-react-native", "1.2.3") { wrapper(name = "sdk-react-native", version = "1.2.3") }
+    }
+
+    private fun assertEveryEventNames(lib: String, version: String, configure: Options.Builder.() -> Unit = {}) {
         val platform = FakePlatform(appVersion = "1.0")
-        val client = client(platform) { batchMaxSize = 1 }
+        val client =
+            client(platform) {
+                batchMaxSize = 1
+                configure()
+            }
 
         platform.foreground()
         platform.resume("com.example.HomeActivity")
@@ -83,8 +98,8 @@ class ClientPlatformTest {
         val events = transport.batches.flatten()
         assertEquals(setOf("app_install", "app_open", "screen_view", "a", "app_close"), events.map { it.kind }.toSet())
         for (event in events) {
-            assertEquals(StringValue("sdk-android"), event.autoProperties["\$lib"], event.kind)
-            assertEquals(StringValue(SDK_VERSION), event.autoProperties["\$sdkVersion"], event.kind)
+            assertEquals(StringValue(lib), event.autoProperties["\$lib"], event.kind)
+            assertEquals(StringValue(version), event.autoProperties["\$sdkVersion"], event.kind)
         }
     }
 

@@ -276,20 +276,16 @@ class TrackNamespaceTest {
     @Test
     fun `every call names the SDK and its version, whatever the app passes for them`() {
         start()
-        val spoofed = mapOf("\$lib" to "app", "\$sdkVersion" to "9.9.9")
 
-        facade.track("kind", spoofed, null)
-        track.signout(extras = spoofed)
-        track.addToCart(productId = "p1", extras = spoofed)
-        facade.track(AddToCartEvent().productId("p1").extra("\$lib", "app").extra("\$sdkVersion", "9.9.9"), null)
+        assertEveryCallNames("sdk-android", SDK_VERSION)
+    }
 
-        val sent = sent()
-        assertEquals(listOf("kind", "signout", "add_to_cart", "add_to_cart"), sent.map { it.kind })
-        for (event in sent) {
-            assertEquals(StringValue("sdk-android"), event.autoProperties["\$lib"], event.kind)
-            assertEquals(StringValue(SDK_VERSION), event.autoProperties["\$sdkVersion"], event.kind)
-            assertTrue(event.customProperties.keys.none { it.startsWith('$') }, event.kind)
-        }
+    @OptIn(WrapperApi::class)
+    @Test
+    fun `every call names the SDK built on this one instead, whatever the app passes for them`() {
+        start { wrapper(name = "sdk-react-native", version = "1.2.3") }
+
+        assertEveryCallNames("sdk-react-native", "1.2.3")
     }
 
     @Test
@@ -385,15 +381,33 @@ class TrackNamespaceTest {
         Pug.track(AddToCartEvent().productId("p1").price(9.99))
     }
 
-    private fun start() {
+    private fun start(configure: Options.Builder.() -> Unit = {}) {
         val options =
             Options("pub_key") {
                 logger = this@TrackNamespaceTest.logger
                 storage = MemoryStorage()
                 debug = true
                 batchMaxSize = 1_000
+                configure()
             }
         facade.init(ContextWrapper(null), "proj_1", options)
+    }
+
+    private fun assertEveryCallNames(lib: String, version: String) {
+        val spoofed = mapOf("\$lib" to "app", "\$sdkVersion" to "9.9.9")
+
+        facade.track("kind", spoofed, null)
+        track.signout(extras = spoofed)
+        track.addToCart(productId = "p1", extras = spoofed)
+        facade.track(AddToCartEvent().productId("p1").extra("\$lib", "app").extra("\$sdkVersion", "9.9.9"), null)
+
+        val sent = sent()
+        assertEquals(listOf("kind", "signout", "add_to_cart", "add_to_cart"), sent.map { it.kind })
+        for (event in sent) {
+            assertEquals(StringValue(lib), event.autoProperties["\$lib"], event.kind)
+            assertEquals(StringValue(version), event.autoProperties["\$sdkVersion"], event.kind)
+            assertTrue(event.customProperties.keys.none { it.startsWith('$') }, event.kind)
+        }
     }
 
     private fun sent(): List<Event> {

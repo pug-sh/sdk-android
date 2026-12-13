@@ -29,6 +29,8 @@ class OptionsTest {
         assertTrue(options.autoInstallEvents)
         assertNull(options.logger)
         assertNull(options.storage)
+        assertEquals("sdk-android", options.sdkName)
+        assertEquals(SDK_VERSION, options.sdkVersion)
     }
 
     @Test
@@ -171,6 +173,18 @@ class OptionsTest {
 
         assertEquals(" ", options.apiKey)
         assertEquals("not a url", options.endpoint)
+    }
+
+    @OptIn(WrapperApi::class)
+    @Test
+    fun `an SDK built on this one replaces the name and version events carry`() {
+        val dsl = Options("pub_test") { wrapper(name = "sdk-react-native", version = "1.2.3") }
+        val builder = Options.Builder("pub_test").wrapper(name = "sdk-react-native", version = "1.2.3").build()
+
+        for (options in listOf(dsl, builder)) {
+            assertEquals("sdk-react-native", options.sdkName)
+            assertEquals("1.2.3", options.sdkVersion)
+        }
     }
 
     @Test

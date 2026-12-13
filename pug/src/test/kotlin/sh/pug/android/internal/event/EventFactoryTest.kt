@@ -6,6 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import sh.pug.android.SDK_NAME
 import sh.pug.android.SDK_VERSION
 import sh.pug.android.internal.RecordingLogger
 import sh.pug.android.internal.SequentialIds
@@ -16,7 +17,14 @@ import sh.pug.android.internal.wire.Wire
 class EventFactoryTest {
     private val logger = RecordingLogger()
     private val factory =
-        EventFactory("proj_1", logger.safe(), PropertyMapper(logger.safe(), sdkInt = 26), SequentialIds())
+        EventFactory(
+            "proj_1",
+            SDK_NAME,
+            SDK_VERSION,
+            logger.safe(),
+            PropertyMapper(logger.safe(), sdkInt = 26),
+            SequentialIds(),
+        )
 
     @Test
     fun `kinds follow the server's pattern`() {

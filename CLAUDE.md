@@ -51,9 +51,11 @@ Module `:pug`, package `sh.pug.android`, explicit API mode. Public: the `Pug` ob
 point, `@JvmStatic`), `Options` (opaque, built by `Options.Builder` or the Kotlin
 `Options(apiKey) { … }`), `TrackOptions`, `TrackingConsent`, `Logger`, `Storage`,
 `MemoryStorage`, the generated `TrackNamespace` (`Pug.track`, a `@JvmField` beside the
-`track(kind, …)` and `track(event)` functions) and `Events`, `NamedArguments`, and in
-`sh.pug.android.events` the `WellKnownEvent` base of the generated event classes (Java's typed
-form). Storage defaults to files under `noBackupFilesDir/pug/`.
+`track(kind, …)` and `track(event)` functions) and `Events`, `NamedArguments`, `WrapperApi` (the
+Kotlin opt-in on `Options.Builder.wrapper`, which a Pug SDK built on this one calls to send its
+own name and version as `$lib` and `$sdkVersion`), and in `sh.pug.android.events` the
+`WellKnownEvent` base of the generated event classes (Java's typed form). Storage defaults to
+files under `noBackupFilesDir/pug/`.
 
 - **Public API is pinned** by `pug/api/pug.api`, which `make check` compares with the release AAR
   through `tools/abi-dump` (KGP's ABI validation and BCV do not run under AGP's built-in Kotlin).

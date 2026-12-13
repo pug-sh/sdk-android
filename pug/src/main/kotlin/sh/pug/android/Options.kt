@@ -34,6 +34,8 @@ public class Options private constructor(builder: Builder) {
     internal val storage: Storage? = builder.storage
     internal val defaultTrackingConsent: TrackingConsent
     internal val persistTrackingConsent: Boolean = builder.persistTrackingConsent
+    internal val sdkName: String = builder.sdkName
+    internal val sdkVersion: String = builder.sdkVersion
     internal val batchMaxSize: Int
     internal val batchMaxWaitMs: Long
     internal val batchMaxQueueSize: Int
@@ -144,6 +146,12 @@ public class Options private constructor(builder: Builder) {
         @set:JvmSynthetic
         public var persistTrackingConsent: Boolean = true
 
+        internal var sdkName: String = SDK_NAME
+            private set
+
+        internal var sdkVersion: String = SDK_VERSION
+            private set
+
         public fun endpoint(endpoint: String): Builder = apply { this.endpoint = endpoint }
 
         public fun debug(debug: Boolean): Builder = apply { this.debug = debug }
@@ -180,6 +188,18 @@ public class Options private constructor(builder: Builder) {
 
         public fun persistTrackingConsent(persistTrackingConsent: Boolean): Builder =
             apply { this.persistTrackingConsent = persistTrackingConsent }
+
+        /**
+         * Names the Pug SDK built on this one in every event in place of this SDK, as Pug requires: `$lib` is
+         * [name], its repository's name (`sdk-react-native`), and `$sdkVersion` is [version], its published
+         * release with no leading `v`.
+         */
+        @WrapperApi
+        @JvmSynthetic
+        public fun wrapper(vararg named: NamedArguments, name: String, version: String): Builder = apply {
+            sdkName = name
+            sdkVersion = version
+        }
 
         public fun build(): Options = Options(this)
     }
