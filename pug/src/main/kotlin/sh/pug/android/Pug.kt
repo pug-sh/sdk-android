@@ -34,10 +34,10 @@ public object Pug {
     }
 
     /**
-     * Tracks an event. [kind] may contain only letters, digits, '_', '.' and '-'. [properties] are
-     * read during the call, so the map can be reused once it returns; keys starting with '$' are
-     * reserved and dropped. Most well-known events, listed in [Events], also have a typed form,
-     * such as `Pug.track.addToCart(…)`.
+     * Tracks an event. [kind] may contain only letters, digits, '_', '.' and '-', and at most 255
+     * characters. [properties] are read during the call, so the map can be reused once it returns;
+     * keys starting with '$' are reserved and dropped. Most well-known events, listed in [Events],
+     * also have a typed form, such as `Pug.track.addToCart(…)`.
      */
     @JvmStatic
     @JvmOverloads
@@ -58,8 +58,9 @@ public object Pug {
     }
 
     /**
-     * Identifies the user as [externalId], your own user id, with optional [traits]. The first call
-     * links the events tracked anonymously so far to that user. Never retried; a failure is logged.
+     * Identifies the user as [externalId], your own user id of at most 255 characters, with
+     * optional [traits]. The first call links the events tracked anonymously so far to that user.
+     * Never retried; a failure is logged.
      */
     @JvmStatic
     @JvmOverloads

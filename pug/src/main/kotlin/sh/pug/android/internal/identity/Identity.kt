@@ -13,6 +13,12 @@ internal val RESERVED_ID_PREFIXES: List<String> = listOf("cookieless-", "crawler
 
 internal fun reservedPrefixOf(id: String): String? = RESERVED_ID_PREFIXES.firstOrNull { id.startsWith(it) }
 
+/** The server's limit on `external_id` and on the `distinct_id` of an event. */
+internal const val MAX_ID_LENGTH: Int = 255
+
+/** Counts code points, as the server does, not UTF-16 units. */
+internal fun isIdTooLong(id: String): Boolean = id.codePointCount(0, id.length) > MAX_ID_LENGTH
+
 internal const val ANONYMOUS_ID_PREFIX: String = "anon-"
 
 /**
@@ -119,19 +125,25 @@ internal class Identity(
             anonymousId = null
         }
         var externalId = (profile?.opt("externalId") as? String) ?: storage.getString(keys.externalId)
-        // Written by an identify the server accepted before it reserved the prefix. As the distinct
-        // id it gets every event dropped.
+        // Written by an identify the server accepted before it had these rules. As the distinct id it
+        // gets every event dropped.
         val reserved = externalId?.let(::reservedPrefixOf)
-        if (reserved != null) {
+        val problem =
+            when {
+                reserved != null -> "uses the reserved \"$reserved\" prefix"
+                externalId != null && isIdTooLong(externalId) -> "is over $MAX_ID_LENGTH characters long"
+                else -> null
+            }
+        if (problem != null) {
             logger.warn(
-                "The stored external id uses the reserved \"$reserved\" prefix and was discarded; " +
+                "The stored external id $problem and was discarded; " +
                     "the user is anonymous until identify() is called again",
             )
             externalId = null
         }
         currentAnonymousId = anonymousId
         this.externalId = externalId?.takeIf { it.isNotEmpty() }
-        if (reserved != null) {
+        if (problem != null) {
             storage.remove(keys.externalId)
             storeProfile()
         }

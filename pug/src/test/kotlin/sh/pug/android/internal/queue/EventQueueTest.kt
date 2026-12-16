@@ -263,6 +263,26 @@ class EventQueueTest {
     }
 
     @Test
+    fun `stored events over the server's length limits are dropped`() {
+        val healthy = event(0).copy(distinctId = "u".repeat(255), kind = "k".repeat(255))
+        val longId = event(1).copy(distinctId = "u".repeat(256))
+        val longKind = event(2).copy(kind = "k".repeat(256))
+        val events = listOf(longId, healthy, longKind)
+        storage.putString(KEY, events.joinToString(",", "[", "]") { EventJson.encode(it) })
+
+        val queue = queue()
+
+        assertEquals(1, queue.totalSize)
+        assertEquals(listOf(healthy), stored())
+        assertEquals(
+            listOf(
+                "2 stored events were dropped: their distinct id is over 255 characters long, or their kind over 255",
+            ),
+            logger.warnings,
+        )
+    }
+
+    @Test
     fun `a stored queue larger than the limit keeps its newest events`() {
         val events = List(5) { event(it) }
         storage.putString(KEY, events.joinToString(",", "[", "]") { EventJson.encode(it) })

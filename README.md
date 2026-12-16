@@ -112,9 +112,9 @@ Pug.track("video_shared", mapOf("videoId" to "v1", "network" to "mastodon", "dur
 Pug.track("order_completed", mapOf("orderId" to "o-1"), TrackOptions { immediate = true })
 ```
 
-An event kind may contain letters, digits, `_`, `.` and `-`; any other kind is dropped with a
-warning, and so is `crawler_request`, which the server keeps for crawler collectors. Property values
-map as follows:
+An event kind may contain letters, digits, `_`, `.` and `-`, and at most 255 characters; any other
+kind is dropped with a warning, and so is `crawler_request`, which the server keeps for crawler
+collectors. Property values map as follows:
 
 | Value | Sent as |
 | ----- | ------- |
@@ -210,8 +210,8 @@ Pug.identify("user-42", mapOf("email" to "ada@example.com", "plan" to "pro"))
 
 `identify` attaches your own user id, and optional traits, to the profile. The first call links the
 events tracked anonymously so far to that user. Traits may nest maps and lists, and a `Duration` is
-sent as a number of seconds. A blank id, or one starting with `cookieless-` or `crawler-` (reserved
-by the server), is rejected with an error in the log.
+sent as a number of seconds. A blank id, one over 255 characters, or one starting with
+`cookieless-` or `crawler-` (reserved by the server), is rejected with an error in the log.
 `identify` is never retried; a failure is logged.
 
 ```kotlin

@@ -3,7 +3,10 @@ package sh.pug.android.internal.queue
 import org.json.JSONArray
 import org.json.JSONObject
 import sh.pug.android.Storage
+import sh.pug.android.internal.event.MAX_KIND_LENGTH
+import sh.pug.android.internal.identity.MAX_ID_LENGTH
 import sh.pug.android.internal.identity.RESERVED_ID_PREFIXES
+import sh.pug.android.internal.identity.isIdTooLong
 import sh.pug.android.internal.identity.reservedPrefixOf
 import sh.pug.android.internal.logging.SafeLogger
 import sh.pug.android.internal.wire.Event
@@ -163,6 +166,7 @@ internal class EventQueue(
             }
         var unreadable = 0
         var reserved = 0
+        var tooLong = 0
         for (i in 0 until array.length()) {
             val event =
                 try {
@@ -173,6 +177,7 @@ internal class EventQueue(
             when {
                 event == null -> unreadable++
                 reservedPrefixOf(event.distinctId) != null -> reserved++
+                isIdTooLong(event.distinctId) || event.kind.length > MAX_KIND_LENGTH -> tooLong++
                 else -> pending.addLast(entry(event))
             }
         }
@@ -185,9 +190,15 @@ internal class EventQueue(
                     RESERVED_ID_PREFIXES.joinToString(" or ") { "\"$it\"" } + ", which the server reserves",
             )
         }
+        if (tooLong > 0) {
+            logger.warn(
+                "$tooLong stored events were dropped: their distinct id is over $MAX_ID_LENGTH characters long, " +
+                    "or their kind over $MAX_KIND_LENGTH",
+            )
+        }
         if (excess > 0) {
             logger.warn("$excess of the oldest stored events were dropped to fit maxQueueSize $maxQueueSize")
         }
-        if (unreadable + reserved + excess > 0) persist()
+        if (unreadable + reserved + tooLong + excess > 0) persist()
     }
 }

@@ -246,6 +246,30 @@ class IdentityTest {
         assertTrue(logger.warnings.single().startsWith("The stored external id uses the reserved \"crawler-\" prefix"))
     }
 
+    @Test
+    fun `an external id over the length limit is discarded and the device healed`() {
+        val tooLong = "u".repeat(256)
+        storage.putString(keys.profile, """{"anonymousId":"anon-1","externalId":"$tooLong"}""")
+        storage.putString(keys.externalId, tooLong)
+
+        val identity = identity()
+
+        assertNull(identity.externalId)
+        assertEquals("anon-1", identity.distinctId)
+        assertNull(storage.getString(keys.externalId))
+        assertEquals("""{"anonymousId":"anon-1"}""", storage.getString(keys.profile))
+        assertTrue(logger.warnings.single().startsWith("The stored external id is over 255 characters long"))
+    }
+
+    @Test
+    fun `an external id at the length limit is kept`() {
+        val longest = "u".repeat(255)
+        storage.putString(keys.profile, """{"anonymousId":"anon-1","externalId":"$longest"}""")
+
+        assertEquals(longest, identity().externalId)
+        assertEquals(emptyList(), logger.warnings)
+    }
+
     private fun storedSession() = JSONObject(assertNotNull(storage.getString(keys.session)))
 
     private fun identity() =
