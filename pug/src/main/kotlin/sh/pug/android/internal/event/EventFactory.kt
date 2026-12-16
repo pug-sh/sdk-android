@@ -12,6 +12,9 @@ internal const val PLATFORM: String = "android"
 // drops every SDK event of this kind.
 private const val CRAWLER_REQUEST = "crawler_request"
 
+/** The server's limit on the kind of an incoming event. */
+internal const val MAX_KIND_LENGTH: Int = 255
+
 /** The server's `Event.kind` pattern, `^[a-zA-Z0-9_.-]+$`. */
 internal fun isValidKind(kind: String): Boolean = kind.isNotEmpty() &&
     kind.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '.' || it == '-' }
@@ -30,13 +33,19 @@ internal class EventFactory(
             logger.warn("Event \"$kind\" was dropped: the kind is reserved for server-side crawler collectors")
             return false
         }
-        if (isValidKind(kind)) return true
         if (kind.isBlank()) {
             logger.warn("An event with a blank kind was dropped")
-        } else {
-            logger.warn("Event \"$kind\" was dropped: a kind may only contain letters, digits, '_', '.' and '-'")
+            return false
         }
-        return false
+        if (!isValidKind(kind)) {
+            logger.warn("Event \"$kind\" was dropped: a kind may only contain letters, digits, '_', '.' and '-'")
+            return false
+        }
+        if (kind.length > MAX_KIND_LENGTH) {
+            logger.warn("Event \"$kind\" was dropped: a kind may be at most $MAX_KIND_LENGTH characters long")
+            return false
+        }
+        return true
     }
 
     /** [timestamp] when the caller set a usable one, else the time of the call. */

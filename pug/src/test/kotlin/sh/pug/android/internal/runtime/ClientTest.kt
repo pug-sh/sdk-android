@@ -247,6 +247,22 @@ class ClientTest {
     }
 
     @Test
+    fun `identify limits ids to 255 characters, counted as the server counts them`() {
+        val client = client()
+        val longest = "🌍".repeat(255)
+
+        client.identify(longest + "a", null)
+        client.identify(longest, null)
+        scheduler.runCurrent()
+
+        assertEquals(listOf(longest), transport.identifies.map { it.externalId })
+        assertEquals(
+            listOf("identify() was dropped: externalId is over 255 characters long"),
+            logger.errors,
+        )
+    }
+
+    @Test
     fun `a reset during identify wins`() {
         val client = client()
         transport.hold()

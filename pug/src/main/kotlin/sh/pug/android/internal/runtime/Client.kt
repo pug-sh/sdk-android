@@ -32,6 +32,8 @@ import sh.pug.android.internal.event.PropertyMapper
 import sh.pug.android.internal.event.TraitsMapper
 import sh.pug.android.internal.event.WellKnownEvents
 import sh.pug.android.internal.identity.Identity
+import sh.pug.android.internal.identity.MAX_ID_LENGTH
+import sh.pug.android.internal.identity.isIdTooLong
 import sh.pug.android.internal.identity.reservedPrefixOf
 import sh.pug.android.internal.lifecycle.InstallTracker
 import sh.pug.android.internal.logging.SafeLogger
@@ -224,10 +226,14 @@ internal class Client(
             logger.error("identify() was dropped: externalId is blank")
             return
         }
-        // The server refuses it, and as the distinct id it would get every later event dropped.
+        // The server refuses these, and as the distinct id they would get every later event dropped.
         val reserved = reservedPrefixOf(externalId)
         if (reserved != null) {
             logger.error("identify() was dropped: externalId may not start with \"$reserved\"")
+            return
+        }
+        if (isIdTooLong(externalId)) {
+            logger.error("identify() was dropped: externalId is over $MAX_ID_LENGTH characters long")
             return
         }
         val mappedTraits = if (traits == null) emptyMap() else traitsMapper.map(traits)

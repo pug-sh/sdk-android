@@ -44,6 +44,19 @@ class EventFactoryTest {
     }
 
     @Test
+    fun `kinds over the server's length limit are dropped`() {
+        assertTrue(factory.acceptsKind("k".repeat(255)))
+        assertEquals(emptyList(), logger.entries)
+
+        val tooLong = "k".repeat(256)
+        assertFalse(factory.acceptsKind(tooLong))
+        assertEquals(
+            listOf("Event \"$tooLong\" was dropped: a kind may be at most 255 characters long"),
+            logger.warnings,
+        )
+    }
+
+    @Test
     fun `blank kinds are dropped`() {
         assertFalse(factory.acceptsKind(""))
         assertFalse(factory.acceptsKind("  "))
