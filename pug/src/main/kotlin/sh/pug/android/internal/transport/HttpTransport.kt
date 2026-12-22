@@ -191,9 +191,9 @@ internal class HttpTransport(
         const val IDENTIFY_PATH = "/sdk.profiles.v1.ProfilesSDKService/Identify"
         const val USER_AGENT = "pug-android/$SDK_VERSION"
 
-        // A BatchCreate answer lists each event the server dropped as invalid with up to 11 violations,
-        // which may quote a property key: about a megabyte for a full batch with short keys. A longer
-        // answer is cut off, and its batch still counts as delivered.
+        // A BatchCreate answer lists each event the server dropped as invalid with the first rule it broke,
+        // which may quote a property key: about 100 KiB for a full batch with short keys, so this leaves room
+        // for long ones. A longer answer is cut off, and its batch still counts as delivered.
         const val MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
         // Any other body is at best a Connect error's JSON, and a portal's page comes back on every retry.
