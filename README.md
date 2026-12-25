@@ -23,7 +23,7 @@ dependencies {
 ### Upgrading from 0.2.1 or earlier
 
 - Durations go out as durations, which the server stores as seconds, instead of text such as
-  `"1.5s"`: the typed methods' `…Ms` arguments and any `Duration` property. A `Duration` trait, or
+  `"1.5s"`: the typed methods' `...Ms` arguments and any `Duration` property. A `Duration` trait, or
   one inside a map or list property, is a number of seconds. Filters and charts on the old text do
   not match the new events.
 - A self-hosted server and events worker must be at v0.0.65 or later first: an older server drops
@@ -61,7 +61,7 @@ each time an activity resumes on a different screen, and `app_install` or `app_u
 Every call returns at once, can be made from any thread, and never throws: calls run in order on one
 background thread, and failures are logged rather than raised. The one exception is `Pug.init`,
 which throws `IllegalArgumentException` for a blank project id, an API key that is not the project's
-public key (`pub_…`), or an endpoint that is not an http(s) URL. Calls made before `Pug.init` are ignored with a warning, and so is a second
+public key (`pub_...`), or an endpoint that is not an http(s) URL. Calls made before `Pug.init` are ignored with a warning, and so is a second
 `Pug.init` until `Pug.destroy`. `Pug.init` does no disk or network work on the calling thread, so it
 is safe on the main thread under StrictMode, and the SDK's connections carry a TrafficStats tag, so
 `detectUntaggedSockets` does not report them. The consent getters never wait either; see
@@ -109,7 +109,7 @@ out of range is logged and replaced by its default, and a `batchMaxSize` above 1
 
 ```kotlin
 Pug.track("video_shared", mapOf("videoId" to "v1", "network" to "mastodon", "duration" to 31.5))
-Pug.track("order_completed", mapOf("orderId" to "o-1"), TrackOptions { immediate = true })
+Pug.track("tour_booked", mapOf("tourId" to "t-1"), TrackOptions { immediate = true })
 ```
 
 An event kind may contain letters, digits, `_`, `.` and `-`, and at most 255 characters; any other
@@ -134,7 +134,7 @@ server and events worker must be at v0.0.65 or later to accept a duration: an ol
 event (before v0.0.55, its whole batch), and an older events worker loses the whole batch.
 
 `TrackOptions { immediate = true }` sends the event on its own right away instead of with the next
-batch; if that send fails it joins the queue for a retry. `TrackOptions { timestamp = … }` sets when
+batch; if that send fails it joins the queue for a retry. `TrackOptions { timestamp = ... }` sets when
 the event happened, in epoch milliseconds, for an event recorded after the fact.
 
 ### Well-known events
@@ -255,7 +255,7 @@ settings screen still holds after a restart.
 - `getTrackingConsent()` is the consent in effect, `isTrackingEnabled()` whether it is granted, and
   `isConsentPending()` whether the user has yet to choose. They answer at once and never wait. Right
   after `Pug.init`, while the SDK is still reading the saved choice on its own thread, they answer
-  "not known yet": `null`, `false` and `true`. `Pug.whenConsentReady { … }` runs its block on the
+  "not known yet": `null`, `false` and `true`. `Pug.whenConsentReady { ... }` runs its block on the
   main thread as soon as they answer for this user, on the main thread's next turn if they already do.
 
 ## Auto-properties
@@ -334,9 +334,9 @@ Pug.whenConsentReady(() -> {
 });
 
 Map<String, Object> properties = new HashMap<>();
-properties.put("cartId", "c1");
-Pug.track("checkout_started", properties);
-Pug.track("order_completed", properties, new TrackOptions.Builder().immediate(true).build());
+properties.put("tourId", "t-1");
+Pug.track("tour_viewed", properties);
+Pug.track("tour_booked", properties, new TrackOptions.Builder().immediate(true).build());
 
 Pug.track(new PurchaseEvent().orderId("o-1").amount(89).currency("USD").extra("coupon", "FALL10"));
 Pug.track(new AddToCartEvent().productId("sku-1").price(9.99).quantity(2),
