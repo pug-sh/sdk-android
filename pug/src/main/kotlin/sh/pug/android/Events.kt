@@ -8,6 +8,7 @@ package sh.pug.android
  * event with properties is an object of `sh.pug.android.events`.
  */
 public object Events {
+    public const val AD_IMPRESSION: String = "ad_impression"
     public const val ADD_TO_CART: String = "add_to_cart"
     public const val API_KEY_CREATED: String = "api_key_created"
     public const val API_KEY_REVOKED: String = "api_key_revoked"

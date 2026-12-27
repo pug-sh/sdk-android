@@ -5,6 +5,37 @@ package sh.pug.android.events
 import sh.pug.android.internal.event.WellKnownEvents
 
 /**
+ * The `ad_impression` event, for `Pug.track(event)`. From Kotlin, `Pug.track.adImpression(…)` takes the same properties
+ * as named arguments.
+ *
+ * One ad shown to somebody, and what it earned. `amount` has the same name as in
+ * `purchase`, so that one chart can add up both. The kind has no past tense, since
+ * ad SDKs call it this.
+ *
+ *   - Send one for each ad, from where the ad SDK reports what it earned.
+ *   - `amount` is in dollars, euros and so on, and mostly less than 0.01. AdMob on
+ *     Android reports millionths (`valueMicros`), so divide those by 1,000,000.
+ *   - `source` is the ad network the ad came from. `format` is `banner`,
+ *     `interstitial`, `rewarded` and the like, `unit` the ad unit, and `placement`
+ *     where it was shown, such as `level_end`.
+ */
+public class AdImpressionEvent : WellKnownEvent(WellKnownEvents.AD_IMPRESSION, "AdImpressionEvent") {
+    public fun amount(amount: Double): AdImpressionEvent = apply { values[0] = amount }
+
+    public fun currency(currency: String?): AdImpressionEvent = apply { values[1] = currency }
+
+    public fun source(source: String?): AdImpressionEvent = apply { values[2] = source }
+
+    public fun format(format: String?): AdImpressionEvent = apply { values[3] = format }
+
+    public fun unit(unit: String?): AdImpressionEvent = apply { values[4] = unit }
+
+    public fun placement(placement: String?): AdImpressionEvent = apply { values[5] = placement }
+
+    public fun extra(key: String, value: Any?): AdImpressionEvent = apply { putExtra(key, value) }
+}
+
+/**
  * The `add_to_cart` event, for `Pug.track(event)`. From Kotlin, `Pug.track.addToCart(…)` takes the same properties as
  * named arguments.
  *
