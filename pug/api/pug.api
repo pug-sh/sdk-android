@@ -1,5 +1,6 @@
 public final class sh/pug/android/Events {
 	public static final field ADD_TO_CART Ljava/lang/String;
+	public static final field AD_IMPRESSION Ljava/lang/String;
 	public static final field API_KEY_CREATED Ljava/lang/String;
 	public static final field API_KEY_REVOKED Ljava/lang/String;
 	public static final field APP_BACKGROUNDED Ljava/lang/String;
@@ -236,6 +237,8 @@ public abstract interface class sh/pug/android/Storage {
 }
 
 public final class sh/pug/android/TrackNamespace {
+	public final synthetic fun adImpression ([Lsh/pug/android/NamedArguments;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
+	public static synthetic fun adImpression$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun addToCart ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
 	public static synthetic fun addToCart$default (Lsh/pug/android/TrackNamespace;[Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;ILjava/lang/Object;)V
 	public final synthetic fun apiKeyCreated ([Lsh/pug/android/NamedArguments;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lsh/pug/android/TrackOptions;)V
@@ -516,6 +519,17 @@ public final class sh/pug/android/TrackingConsent : java/lang/Enum {
 }
 
 public abstract interface annotation class sh/pug/android/WrapperApi : java/lang/annotation/Annotation {
+}
+
+public final class sh/pug/android/events/AdImpressionEvent : sh/pug/android/events/WellKnownEvent {
+	public fun <init> ()V
+	public final fun amount (D)Lsh/pug/android/events/AdImpressionEvent;
+	public final fun currency (Ljava/lang/String;)Lsh/pug/android/events/AdImpressionEvent;
+	public final fun extra (Ljava/lang/String;Ljava/lang/Object;)Lsh/pug/android/events/AdImpressionEvent;
+	public final fun format (Ljava/lang/String;)Lsh/pug/android/events/AdImpressionEvent;
+	public final fun placement (Ljava/lang/String;)Lsh/pug/android/events/AdImpressionEvent;
+	public final fun source (Ljava/lang/String;)Lsh/pug/android/events/AdImpressionEvent;
+	public final fun unit (Ljava/lang/String;)Lsh/pug/android/events/AdImpressionEvent;
 }
 
 public final class sh/pug/android/events/AddToCartEvent : sh/pug/android/events/WellKnownEvent {
