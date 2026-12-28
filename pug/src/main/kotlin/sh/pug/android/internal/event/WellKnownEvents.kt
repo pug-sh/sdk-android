@@ -11,6 +11,16 @@ import sh.pug.android.internal.event.FieldType.STRING
 
 /** The schema of each well-known event, for typed tracking and the checks on untyped events. */
 internal object WellKnownEvents {
+    val AD_IMPRESSION = EventSchema(
+        Events.AD_IMPRESSION,
+        "adImpression",
+        FieldSchema("amount", DOUBLE),
+        FieldSchema("currency", STRING),
+        FieldSchema("source", STRING),
+        FieldSchema("format", STRING),
+        FieldSchema("unit", STRING),
+        FieldSchema("placement", STRING),
+    )
     val ADD_TO_CART = EventSchema(
         Events.ADD_TO_CART,
         "addToCart",
@@ -866,6 +876,7 @@ internal object WellKnownEvents {
 
     val byKind: Map<String, EventSchema> =
         listOf(
+            AD_IMPRESSION,
             ADD_TO_CART,
             API_KEY_CREATED,
             API_KEY_REVOKED,

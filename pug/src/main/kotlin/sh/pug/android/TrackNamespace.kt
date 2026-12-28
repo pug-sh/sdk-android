@@ -22,6 +22,45 @@ import sh.pug.android.internal.runtime.Facade
  * an object of `sh.pug.android.events`, such as `Pug.track(new AddToCartEvent().productId("p1"))`.
  */
 public class TrackNamespace internal constructor(private val facade: Facade) {
+    /**
+     * Tracks `ad_impression`.
+     *
+     * One ad shown to somebody, and what it earned. `amount` has the same name as in
+     * `purchase`, so that one chart can add up both. The kind has no past tense, since
+     * ad SDKs call it this.
+     *
+     *   - Send one for each ad, from where the ad SDK reports what it earned.
+     *   - `amount` is in dollars, euros and so on, and mostly less than 0.01. AdMob on
+     *     Android reports millionths (`valueMicros`), so divide those by 1,000,000.
+     *   - `source` is the ad network the ad came from. `format` is `banner`,
+     *     `interstitial`, `rewarded` and the like, `unit` the ad unit, and `placement`
+     *     where it was shown, such as `level_end`.
+     */
+    @JvmSynthetic
+    public fun adImpression(
+        vararg named: NamedArguments,
+        amount: Double? = null,
+        currency: String? = null,
+        source: String? = null,
+        format: String? = null,
+        unit: String? = null,
+        placement: String? = null,
+        extras: Map<String, Any?>? = null,
+        options: TrackOptions? = null,
+    ) {
+        facade.trackTyped(
+            WellKnownEvents.AD_IMPRESSION,
+            extras,
+            options,
+            amount,
+            currency,
+            source,
+            format,
+            unit,
+            placement,
+        )
+    }
+
     /** Tracks `add_to_cart`. */
     @JvmSynthetic
     public fun addToCart(
