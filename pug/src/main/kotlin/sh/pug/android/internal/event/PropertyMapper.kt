@@ -10,7 +10,7 @@ import sh.pug.android.internal.wire.PropertyValue
  * cost its whole event, and on a server before v0.0.55 the events sent alongside it too.
  */
 internal class PropertyMapper(private val logger: SafeLogger, private val sdkInt: Int = Build.VERSION.SDK_INT) {
-    /** Custom properties may not start with `$`, which is reserved for auto-properties. */
+    /** Custom properties may not start with `$`, which is reserved for auto-properties. [PASSIVE] is the exception. */
     fun mapCustom(kind: String, properties: Map<String, Any?>): Map<String, PropertyValue> =
         map(kind, properties, auto = false)
 
@@ -28,7 +28,7 @@ internal class PropertyMapper(private val logger: SafeLogger, private val sdkInt
                 when {
                     key == null -> logger.warn("A property with a null key on event \"$kind\" was dropped")
 
-                    key.startsWith('$') != auto -> logger.warn(
+                    key != PASSIVE && key.startsWith('$') != auto -> logger.warn(
                         if (auto) {
                             "Auto-property \"$key\" was dropped: auto-property keys start with '$'"
                         } else {
@@ -52,13 +52,18 @@ internal class PropertyMapper(private val logger: SafeLogger, private val sdkInt
     }
 
     private fun convert(kind: String, key: String, value: Any): PropertyValue? = try {
-        truncate(kind, key, toPropertyValue(value))
+        if (key == PASSIVE) passiveMark(value) else truncate(kind, key, toPropertyValue(value))
     } catch (e: UnsupportedValueException) {
         logger.warn("Property \"$key\" on event \"$kind\" was dropped: ${e.message}")
         null
     } catch (t: Throwable) {
         logger.warn("Property \"$key\" on event \"$kind\" was dropped: reading it threw", t)
         null
+    }
+
+    private fun passiveMark(value: Any): PropertyValue {
+        if (value is Boolean) return PropertyValue.BoolValue(value)
+        throw UnsupportedValueException("expected true or false, got ${value::class.simpleName}")
     }
 
     private fun toPropertyValue(value: Any): PropertyValue = when (val scalar = scalarOf(value)) {

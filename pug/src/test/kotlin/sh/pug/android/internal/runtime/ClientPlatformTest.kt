@@ -370,6 +370,23 @@ class ClientPlatformTest {
     }
 
     @Test
+    fun `app_update stands outside the session that app_open begins`() {
+        storage.putString(keys.lastVersion, "1.0")
+        val platform = FakePlatform(appVersion = "1.1")
+        val client = client(platform) { batchMaxSize = 1 }
+
+        platform.foreground()
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        val (update, open, a) = transport.batches.flatten()
+        assertEquals(listOf("app_update", "app_open", "a"), transport.kinds.flatten())
+        assertEquals(update.eventId, update.sessionId)
+        assertNotEquals(update.sessionId, open.sessionId)
+        assertEquals(open.sessionId, a.sessionId)
+    }
+
+    @Test
     fun `with autoInstallEvents off neither is tracked`() {
         client(FakePlatform(appVersion = "1.0")) {
             autoInstallEvents = false

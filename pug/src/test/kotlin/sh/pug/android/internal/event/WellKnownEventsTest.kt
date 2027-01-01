@@ -37,6 +37,15 @@ class WellKnownEventsTest {
     }
 
     @Test
+    fun `the registry knows the passive events`() {
+        val passive = events.filter { it.passive }.map { it.kind }
+        assertTrue("notification_received" in passive && "app_update" in passive)
+        assertFalse("app_open" in passive)
+
+        assertEquals(passive, WellKnownEvents.byKind.values.filter { it.passive }.map { it.kind })
+    }
+
+    @Test
     fun `Events has the kind of every Android event`() {
         val constants =
             Events::class.java.declaredFields

@@ -36,8 +36,10 @@ public object Pug {
     /**
      * Tracks an event. [kind] may contain only letters, digits, '_', '.' and '-', and at most 255
      * characters. [properties] are read during the call, so the map can be reused once it returns;
-     * keys starting with '$' are reserved and dropped. Most well-known events, listed in [Events],
-     * also have a typed form, such as `Pug.track.addToCart(…)`.
+     * keys starting with '$' are reserved and dropped. The one exception is `$passive`: true marks
+     * an event that can come while the user isn't there, so it begins no session and keeps none
+     * going. Most well-known events, listed in [Events], also have a typed form, such as
+     * `Pug.track.addToCart(…)`.
      */
     @JvmStatic
     @JvmOverloads

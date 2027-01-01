@@ -69,6 +69,7 @@ internal object WellKnownEvents {
         "appUpdate",
         FieldSchema("appVersion", STRING, required = true),
         FieldSchema("previousVersion", STRING),
+        passive = true,
     )
     val AUDIO_COMPLETED = EventSchema(
         Events.AUDIO_COMPLETED,
@@ -282,6 +283,7 @@ internal object WellKnownEvents {
         FieldSchema("attachmentCount", INT),
         FieldSchema("threadId", STRING),
         FieldSchema("parentMessageId", STRING),
+        passive = true,
     )
     val CHAT_MESSAGE_SENT = EventSchema(
         Events.CHAT_MESSAGE_SENT,
@@ -500,6 +502,7 @@ internal object WellKnownEvents {
         FieldSchema("reason", STRING),
         FieldSchema("planId", STRING),
         FieldSchema("planName", STRING),
+        passive = true,
     )
     val INVOICE_PAID = EventSchema(
         Events.INVOICE_PAID,
@@ -510,6 +513,7 @@ internal object WellKnownEvents {
         FieldSchema("currency", STRING),
         FieldSchema("planId", STRING),
         FieldSchema("planName", STRING),
+        passive = true,
     )
     val MFA_DISABLED = EventSchema(Events.MFA_DISABLED, "mfaDisabled", FieldSchema("method", STRING))
     val MFA_ENABLED = EventSchema(Events.MFA_ENABLED, "mfaEnabled", FieldSchema("method", STRING))
@@ -530,6 +534,7 @@ internal object WellKnownEvents {
         "notificationReceived",
         FieldSchema("campaignId", STRING, required = true),
         FieldSchema("notificationType", STRING),
+        passive = true,
     )
     val NPS_SUBMITTED = EventSchema(
         Events.NPS_SUBMITTED,
@@ -544,6 +549,7 @@ internal object WellKnownEvents {
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
         FieldSchema("reason", STRING),
+        passive = true,
     )
     val PASSWORD_RESET_COMPLETED = EventSchema(Events.PASSWORD_RESET_COMPLETED, "passwordResetCompleted")
     val PASSWORD_RESET_REQUESTED = EventSchema(Events.PASSWORD_RESET_REQUESTED, "passwordResetRequested")
@@ -558,6 +564,7 @@ internal object WellKnownEvents {
         FieldSchema("reason", STRING),
         FieldSchema("planId", STRING),
         FieldSchema("planName", STRING),
+        passive = true,
     )
     val PAYMENT_METHOD_ADDED = EventSchema(
         Events.PAYMENT_METHOD_ADDED,
@@ -581,6 +588,7 @@ internal object WellKnownEvents {
         FieldSchema("currency", STRING),
         FieldSchema("planId", STRING),
         FieldSchema("planName", STRING),
+        passive = true,
     )
     val PRODUCT_LIST_VIEWED = EventSchema(
         Events.PRODUCT_LIST_VIEWED,
@@ -639,6 +647,7 @@ internal object WellKnownEvents {
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
         FieldSchema("reason", STRING),
+        passive = true,
     )
     val REMOVE_FROM_CART = EventSchema(
         Events.REMOVE_FROM_CART,
@@ -717,6 +726,7 @@ internal object WellKnownEvents {
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
         FieldSchema("planName", STRING),
+        passive = true,
     )
     val SUBSCRIPTION_RESUMED = EventSchema(
         Events.SUBSCRIPTION_RESUMED,
@@ -742,6 +752,7 @@ internal object WellKnownEvents {
         FieldSchema("planId", STRING),
         FieldSchema("trialId", STRING),
         FieldSchema("planName", STRING),
+        passive = true,
     )
     val SUPPORT_CHAT_STARTED = EventSchema(
         Events.SUPPORT_CHAT_STARTED,
@@ -761,6 +772,7 @@ internal object WellKnownEvents {
         "supportTicketResolved",
         FieldSchema("ticketId", STRING, required = true),
         FieldSchema("resolution", STRING),
+        passive = true,
     )
     val SURVEY_COMPLETED = EventSchema(
         Events.SURVEY_COMPLETED,
@@ -782,6 +794,7 @@ internal object WellKnownEvents {
         FieldSchema("amount", DOUBLE),
         FieldSchema("currency", STRING),
         FieldSchema("planName", STRING),
+        passive = true,
     )
     val TRIAL_STARTED = EventSchema(
         Events.TRIAL_STARTED,

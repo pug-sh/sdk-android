@@ -152,6 +152,25 @@ class EventFactoryTest {
     }
 
     @Test
+    fun `an event outside a session carries its own id as the session's`() {
+        val event = assertNotNull(create(sessionId = null))
+
+        assertEquals("00000000-0000-7000-8000-000000000001", event.eventId)
+        assertEquals(event.eventId, event.sessionId)
+    }
+
+    @Test
+    fun `a passive mark is sent among the auto-properties`() {
+        val mark = PropertyValue.BoolValue(true)
+        val count = PropertyValue.IntValue(3)
+
+        val event = assertNotNull(create(mapOf("\$passive" to mark, "count" to count)))
+
+        assertEquals(mark, event.autoProperties["\$passive"])
+        assertEquals(mapOf("count" to count), event.customProperties)
+    }
+
+    @Test
     fun `an event too large for any request is dropped`() {
         val value = PropertyValue.StringValue("x".repeat(MAX_STRING_BYTES))
         val tooMany = (0 until 4_100).associate { "p$it" to value }
@@ -173,12 +192,15 @@ class EventFactoryTest {
         assertTrue(Wire.eventSize(event) <= MAX_BATCH_BYTES)
     }
 
-    private fun create(properties: Map<String, PropertyValue> = emptyMap()) = factory.create(
+    private fun create(
+        properties: Map<String, PropertyValue> = emptyMap(),
+        sessionId: String? = "00000000-0000-7000-8000-0000000000aa",
+    ) = factory.create(
         kind = "kind",
         customProperties = properties,
         autoProperties = emptyMap(),
         distinctId = "anon-1",
-        sessionId = "00000000-0000-7000-8000-0000000000aa",
+        sessionId = sessionId,
         occurTimeMillis = 0L,
     )
 }

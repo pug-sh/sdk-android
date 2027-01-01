@@ -33,6 +33,10 @@ private const val EVENTS_DOC =
         "[TrackNamespace] has a method for each but those Pug tracks itself, which takes the event's properties " +
         "as typed arguments; from Java, an event with properties is an object of `sh.pug.android.events`."
 
+private const val PASSIVE_DOC =
+    "A passive event: it can come while the user isn't there, so it begins no session and keeps none going. " +
+        "When the user is there,"
+
 /** The generated sources, by their path under the SDK's Kotlin source root. */
 fun render(events: List<Event>): Map<String, String> = mapOf(
     "sh/pug/android/TrackNamespace.kt" to trackNamespace(events),
@@ -58,6 +62,9 @@ private fun trackNamespace(events: List<Event>): String = buildString {
 private fun StringBuilder.method(event: Event) {
     val doc = mutableListOf("Tracks `${event.kind}`.")
     if (event.comment.isNotEmpty()) doc += listOf("") + event.comment
+    if (event.passive) {
+        doc += listOf("") + wrap("$PASSIVE_DOC pass `mapOf(\"\\\$passive\" to false)` as `extras`.", "    ")
+    }
     val tags = event.fields.flatMap { field -> parameterDoc(field)?.let { wrap(it, "    ", "  ") }.orEmpty() }
     if (tags.isNotEmpty()) doc += listOf("") + tags
     kdoc("    ", doc)
@@ -115,6 +122,9 @@ private fun StringBuilder.eventClass(event: Event) {
         ).toMutableList()
     if (required.isNotEmpty()) doc += listOf("") + wrap(requiredDoc(required), "")
     if (event.comment.isNotEmpty()) doc += listOf("") + event.comment
+    if (event.passive) {
+        doc += listOf("") + wrap("$PASSIVE_DOC add `.extra(\"\$passive\", false)`.", "")
+    }
     kdoc("", doc)
     val open = "public class $name"
     val superclass = "WellKnownEvent(WellKnownEvents.${event.constant}, \"$name\")"
@@ -172,7 +182,8 @@ private fun wellKnownEvents(events: List<Event>): String = buildString {
                 val required = if (field.required) ", required = true" else ""
                 "FieldSchema(\"${field.key}\", ${field.type.schema}$required)"
             }
-        val arguments = listOf("Events.${event.constant}", "\"${event.method}\"") + fields
+        val passive = if (event.passive) listOf("passive = true") else emptyList()
+        val arguments = listOf("Events.${event.constant}", "\"${event.method}\"") + fields + passive
         // Only TrackNamespace and the event classes read a schema by name; the rest live in byKind alone.
         val visibility = if (event.kind in SDK_TRACKED) "private " else ""
         wrapped("    ", "${visibility}val ${event.constant} = EventSchema(", arguments, ")")

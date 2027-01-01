@@ -625,7 +625,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         )
     }
 
-    /** Tracks `chat_message_received`. */
+    /**
+     * Tracks `chat_message_received`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun chatMessageReceived(
         vararg named: NamedArguments,
@@ -1175,7 +1180,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         )
     }
 
-    /** Tracks `invoice_failed`. */
+    /**
+     * Tracks `invoice_failed`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun invoiceFailed(
         vararg named: NamedArguments,
@@ -1203,7 +1213,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         )
     }
 
-    /** Tracks `invoice_paid`. */
+    /**
+     * Tracks `invoice_paid`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun invoicePaid(
         vararg named: NamedArguments,
@@ -1283,7 +1298,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         facade.trackTyped(WellKnownEvents.NOTIFICATION_DISMISSED, extras, options, campaignId, notificationType)
     }
 
-    /** Tracks `notification_received`. */
+    /**
+     * Tracks `notification_received`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun notificationReceived(
         vararg named: NamedArguments,
@@ -1311,7 +1331,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         facade.trackTyped(WellKnownEvents.NPS_SUBMITTED, extras, options, score, comment)
     }
 
-    /** Tracks `order_refunded`. */
+    /**
+     * Tracks `order_refunded`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun orderRefunded(
         vararg named: NamedArguments,
@@ -1337,7 +1362,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         facade.trackTyped(WellKnownEvents.PASSWORD_RESET_REQUESTED, extras, options)
     }
 
-    /** Tracks `payment_failed`. */
+    /**
+     * Tracks `payment_failed`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun paymentFailed(
         vararg named: NamedArguments,
@@ -1391,7 +1421,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         facade.trackTyped(WellKnownEvents.PAYMENT_METHOD_REMOVED, extras, options, paymentMethodId, paymentMethodType)
     }
 
-    /** Tracks `payment_succeeded`. */
+    /**
+     * Tracks `payment_succeeded`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun paymentSucceeded(
         vararg named: NamedArguments,
@@ -1550,7 +1585,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         )
     }
 
-    /** Tracks `refund_failed`. */
+    /**
+     * Tracks `refund_failed`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun refundFailed(
         vararg named: NamedArguments,
@@ -1771,7 +1811,12 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
         )
     }
 
-    /** Tracks `subscription_renewed`. */
+    /**
+     * Tracks `subscription_renewed`.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     */
     @JvmSynthetic
     public fun subscriptionRenewed(
         vararg named: NamedArguments,
@@ -1846,6 +1891,9 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
      *
      * Fired in advance of a trial converting (e.g. 3 days before). Useful for
      * upsell / conversion campaigns.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
      */
     @JvmSynthetic
     public fun subscriptionTrialWillEnd(
@@ -1900,6 +1948,9 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
     /**
      * Tracks `support_ticket_resolved`.
      *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
+     *
      * @param resolution personal data, as the event schema marks it.
      */
     @JvmSynthetic
@@ -1941,6 +1992,9 @@ public class TrackNamespace internal constructor(private val facade: Facade) {
      *
      * `amount` is the price of the plan the trial converted to. The first charge
      * arrives as its own invoice_paid or payment_succeeded, so don't sum the two.
+     *
+     * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the
+     * user is there, pass `mapOf("\$passive" to false)` as `extras`.
      */
     @JvmSynthetic
     public fun trialConverted(

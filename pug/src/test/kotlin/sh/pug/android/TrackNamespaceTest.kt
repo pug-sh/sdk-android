@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import sh.pug.android.events.AddToCartEvent
 import sh.pug.android.events.ChatAttachmentDownloadedEvent
+import sh.pug.android.events.PaymentFailedEvent
 import sh.pug.android.events.WellKnownEvent
 import sh.pug.android.internal.FixedRandom
 import sh.pug.android.internal.RecordingLogger
@@ -173,6 +174,21 @@ class TrackNamespaceTest {
             listOf("Extra \"price\" of Pug.track.addToCart() was dropped: the event's own price is set"),
             logger.warnings,
         )
+    }
+
+    @Test
+    fun `a passive mark in the extras marks the event, in both typed forms`() {
+        start()
+
+        track.addToCart(productId = "p1", extras = mapOf("\$passive" to true))
+        facade.track(PaymentFailedEvent().paymentId("pay1").extra("\$passive", false), null)
+
+        val (cart, payment) = sent()
+        assertEquals(BoolValue(true), cart.autoProperties["\$passive"])
+        assertEquals(mapOf("productId" to StringValue("p1")), cart.customProperties)
+        assertEquals(BoolValue(false), payment.autoProperties["\$passive"])
+        assertEquals(mapOf("paymentId" to StringValue("pay1")), payment.customProperties)
+        assertEquals(emptyList(), logger.warnings)
     }
 
     @Test

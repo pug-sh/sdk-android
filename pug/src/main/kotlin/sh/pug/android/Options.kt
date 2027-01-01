@@ -126,7 +126,7 @@ public class Options private constructor(builder: Builder) {
         @set:JvmSynthetic
         public var batchMaxQueueSize: Int = DEFAULT_BATCH_MAX_QUEUE_SIZE
 
-        /** A session ends after this long without events. */
+        /** A session ends this long after its last event that isn't passive. */
         @set:JvmSynthetic
         public var sessionIdleTimeoutMs: Long = DEFAULT_SESSION_IDLE_TIMEOUT_MS
 

@@ -60,19 +60,19 @@ internal class Identity(
 
     /** The session for an event at [nowMillis]: the current one, or a new one if it idled out or ran too long. */
     fun sessionId(nowMillis: Long): String {
-        val current = session
+        val running = runningSession(nowMillis)
         val next =
-            if (current == null ||
-                nowMillis - current.lastActivityTime > idleTimeoutMs ||
-                nowMillis - current.startTime > maxDurationMs
-            ) {
+            if (running == null) {
                 Session(ids.nextId(), nowMillis, nowMillis)
             } else {
-                Session(current.id, current.startTime, nowMillis)
+                Session(running.id, running.startTime, nowMillis)
             }
         storeSession(next)
         return next.id
     }
+
+    /** The session that runs at [nowMillis], for a passive event: it begins none and keeps none going. */
+    fun runningSessionId(nowMillis: Long): String? = runningSession(nowMillis)?.id
 
     fun rotateSession(nowMillis: Long) {
         storeSession(Session(ids.nextId(), nowMillis, nowMillis))
@@ -101,6 +101,10 @@ internal class Identity(
         storage.remove(keys.session)
         storage.remove(keys.profile)
         storage.remove(keys.externalId)
+    }
+
+    private fun runningSession(nowMillis: Long): Session? = session?.takeIf {
+        nowMillis - it.lastActivityTime <= idleTimeoutMs && nowMillis - it.startTime <= maxDurationMs
     }
 
     private fun newAnonymousId(): String = ANONYMOUS_ID_PREFIX + ids.nextId()

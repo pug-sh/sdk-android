@@ -12,6 +12,7 @@ import sh.pug.android.internal.wire.ProtoDescriptors
 internal object EventProtos {
     private const val KIND = 50000
     private const val PLATFORMS = 50002
+    private const val PASSIVE = 50003
     private const val PLATFORM_ANDROID = 3L
     private const val FIELD_RULES = 1159
     private const val REQUIRED = 25
@@ -20,7 +21,7 @@ internal object EventProtos {
         val isDuration: Boolean get() = descriptor.messageTypeOrNull()?.fullName == "google.protobuf.Duration"
     }
 
-    class Event(val kind: String, val properties: List<Property>) {
+    class Event(val kind: String, val properties: List<Property>, val passive: Boolean) {
         val method: String =
             kind.split('_').mapIndexed { i, part -> if (i == 0) part else part.replaceFirstChar(Char::uppercaseChar) }
                 .joinToString("")
@@ -33,7 +34,8 @@ internal object EventProtos {
         val kind = options.getField(KIND).lengthDelimitedList.singleOrNull()?.toStringUtf8() ?: return@mapNotNull null
         val platforms = options.getField(PLATFORMS).let { it.varintList + it.lengthDelimitedList.flatMap(::varints) }
         if (platforms.isNotEmpty() && PLATFORM_ANDROID !in platforms) return@mapNotNull null
-        Event(kind, message.fields.map { Property(it.jsonName, it, isRequired(it)) })
+        val passive = options.getField(PASSIVE).varintList == listOf(1L)
+        Event(kind, message.fields.map { Property(it.jsonName, it, isRequired(it)) }, passive)
     }.sortedBy { it.kind }
 
     private fun isRequired(field: FieldDescriptor): Boolean {

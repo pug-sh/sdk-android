@@ -311,6 +311,28 @@ class PropertyMapperTest {
     }
 
     @Test
+    fun `a passive mark of true or false is kept`() {
+        assertEquals(mapOf("\$passive" to BoolValue(true)), mapper.mapCustom("kind", mapOf("\$passive" to true)))
+        assertEquals(mapOf("\$passive" to BoolValue(false)), mapper.mapCustom("kind", mapOf("\$passive" to false)))
+        assertEquals(emptyList(), logger.warnings)
+    }
+
+    @Test
+    fun `any other passive mark is dropped with a warning, and null without one`() {
+        for (mark in listOf("true", 1, null)) {
+            val mapped = mapper.mapCustom("kind", linkedMapOf("\$passive" to mark, "count" to 3))
+
+            assertEquals(mapOf("count" to IntValue(3)), mapped)
+        }
+        assertEquals(
+            listOf("String", "Int").map {
+                "Property \"\$passive\" on event \"kind\" was dropped: expected true or false, got $it"
+            },
+            logger.warnings,
+        )
+    }
+
+    @Test
     fun `auto-property keys must start with a dollar sign`() {
         val mapped = mapper.mapAuto("kind", linkedMapOf("\$os" to "Android", "os" to "bug"))
 
