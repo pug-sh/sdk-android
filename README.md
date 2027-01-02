@@ -86,7 +86,7 @@ Pug.init(
 | ------ | ------- | - |
 | `endpoint` | `https://api.pugs.dev` | Base URL of the Pug API. |
 | `debug` | `false` | Logs debug messages: each event tracked, sent or dropped, and why. Warnings and errors are always logged. |
-| `dryRun` | `false` | Builds and logs events without sending anything; `identify` is not sent either. Consent is unaffected. |
+| `dryRun` | `false` | Builds and logs events without sending anything; `identify` is not sent either. An `app_install` or `app_update` still counts as tracked, so it is not sent once `dryRun` is off. Consent is unaffected. |
 | `batchMaxSize` | `10` | Events go out in requests of up to this many (at most 1000): once that many are queued, or `batchMaxWaitMs` after the first of them. |
 | `batchMaxWaitMs` | `5000` | How long the first queued event waits for a full batch. |
 | `batchMaxQueueSize` | `1000` | Beyond this many undelivered events, the oldest is dropped. |
