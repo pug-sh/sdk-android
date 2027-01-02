@@ -79,6 +79,41 @@ class IdentityTest {
     }
 
     @Test
+    fun `the running session is read without keeping it going`() {
+        val identity = identity()
+        val id = identity.sessionId(nowMillis = 1_000L)
+        val stored = storage.getString(keys.session)
+
+        assertEquals(id, identity.runningSessionId(nowMillis = 1_000L + IDLE))
+        assertNull(identity.runningSessionId(nowMillis = 1_000L + IDLE + 1))
+
+        assertEquals(stored, storage.getString(keys.session))
+        assertNotEquals(id, identity.sessionId(nowMillis = 1_000L + IDLE + 1))
+    }
+
+    @Test
+    fun `no session runs before one has begun`() {
+        assertNull(identity().runningSessionId(nowMillis = 1_000L))
+        assertNull(storage.getString(keys.session))
+    }
+
+    @Test
+    fun `no session runs past its maximum duration`() {
+        val identity = identity(idleTimeoutMs = 2 * MAX_DURATION)
+        val id = identity.sessionId(nowMillis = 0L)
+
+        assertEquals(id, identity.runningSessionId(MAX_DURATION))
+        assertNull(identity.runningSessionId(MAX_DURATION + 1))
+    }
+
+    @Test
+    fun `a stored session still runs after a restart`() {
+        val id = identity().sessionId(nowMillis = 1_000L)
+
+        assertEquals(id, identity().runningSessionId(nowMillis = 2_000L))
+    }
+
+    @Test
     fun `state survives a restart`() {
         val before = identity()
         val sessionId = before.sessionId(nowMillis = 1_000L)
@@ -272,8 +307,8 @@ class IdentityTest {
 
     private fun storedSession() = JSONObject(assertNotNull(storage.getString(keys.session)))
 
-    private fun identity() =
-        Identity(storage, keys, logger.safe(), ids, idleTimeoutMs = IDLE, maxDurationMs = MAX_DURATION)
+    private fun identity(idleTimeoutMs: Long = IDLE) =
+        Identity(storage, keys, logger.safe(), ids, idleTimeoutMs, maxDurationMs = MAX_DURATION)
 
     private companion object {
         const val IDLE = 30 * 60_000L

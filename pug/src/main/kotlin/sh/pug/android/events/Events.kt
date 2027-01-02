@@ -588,6 +588,9 @@ public class ChatMessageReadEvent : WellKnownEvent(WellKnownEvents.CHAT_MESSAGE_
  * same properties as named arguments.
  *
  * `conversationId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class ChatMessageReceivedEvent :
     WellKnownEvent(WellKnownEvents.CHAT_MESSAGE_RECEIVED, "ChatMessageReceivedEvent") {
@@ -1106,6 +1109,9 @@ public class InviteSentEvent : WellKnownEvent(WellKnownEvents.INVITE_SENT, "Invi
  * properties as named arguments.
  *
  * `invoiceId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class InvoiceFailedEvent : WellKnownEvent(WellKnownEvents.INVOICE_FAILED, "InvoiceFailedEvent") {
     public fun invoiceId(invoiceId: String): InvoiceFailedEvent = apply { values[0] = invoiceId }
@@ -1130,6 +1136,9 @@ public class InvoiceFailedEvent : WellKnownEvent(WellKnownEvents.INVOICE_FAILED,
  * as named arguments.
  *
  * `invoiceId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class InvoicePaidEvent : WellKnownEvent(WellKnownEvents.INVOICE_PAID, "InvoicePaidEvent") {
     public fun invoiceId(invoiceId: String): InvoicePaidEvent = apply { values[0] = invoiceId }
@@ -1208,6 +1217,9 @@ public class NotificationDismissedEvent :
  * same properties as named arguments.
  *
  * `campaignId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class NotificationReceivedEvent :
     WellKnownEvent(WellKnownEvents.NOTIFICATION_RECEIVED, "NotificationReceivedEvent") {
@@ -1237,6 +1249,9 @@ public class NpsSubmittedEvent : WellKnownEvent(WellKnownEvents.NPS_SUBMITTED, "
  * properties as named arguments.
  *
  * `orderId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class OrderRefundedEvent : WellKnownEvent(WellKnownEvents.ORDER_REFUNDED, "OrderRefundedEvent") {
     public fun orderId(orderId: String): OrderRefundedEvent = apply { values[0] = orderId }
@@ -1253,6 +1268,9 @@ public class OrderRefundedEvent : WellKnownEvent(WellKnownEvents.ORDER_REFUNDED,
 /**
  * The `payment_failed` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentFailed(…)` takes the same
  * properties as named arguments.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class PaymentFailedEvent : WellKnownEvent(WellKnownEvents.PAYMENT_FAILED, "PaymentFailedEvent") {
     public fun paymentId(paymentId: String?): PaymentFailedEvent = apply { values[0] = paymentId }
@@ -1306,6 +1324,9 @@ public class PaymentMethodRemovedEvent :
 /**
  * The `payment_succeeded` event, for `Pug.track(event)`. From Kotlin, `Pug.track.paymentSucceeded(…)` takes the same
  * properties as named arguments.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class PaymentSucceededEvent : WellKnownEvent(WellKnownEvents.PAYMENT_SUCCEEDED, "PaymentSucceededEvent") {
     public fun paymentId(paymentId: String?): PaymentSucceededEvent = apply { values[0] = paymentId }
@@ -1447,6 +1468,9 @@ public class RecommendationViewedEvent :
  * as named arguments.
  *
  * `orderId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class RefundFailedEvent : WellKnownEvent(WellKnownEvents.REFUND_FAILED, "RefundFailedEvent") {
     public fun orderId(orderId: String): RefundFailedEvent = apply { values[0] = orderId }
@@ -1654,6 +1678,9 @@ public class SubscriptionPausedEvent : WellKnownEvent(WellKnownEvents.SUBSCRIPTI
  * same properties as named arguments.
  *
  * `subscriptionId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class SubscriptionRenewedEvent :
     WellKnownEvent(WellKnownEvents.SUBSCRIPTION_RENEWED, "SubscriptionRenewedEvent") {
@@ -1718,6 +1745,9 @@ public class SubscriptionStartedEvent :
  *
  * Fired in advance of a trial converting (e.g. 3 days before). Useful for
  * upsell / conversion campaigns.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class SubscriptionTrialWillEndEvent :
     WellKnownEvent(WellKnownEvents.SUBSCRIPTION_TRIAL_WILL_END, "SubscriptionTrialWillEndEvent") {
@@ -1770,6 +1800,9 @@ public class SupportTicketCreatedEvent :
  * the same properties as named arguments.
  *
  * `ticketId` is required: tracking the event without it logs a warning.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class SupportTicketResolvedEvent :
     WellKnownEvent(WellKnownEvents.SUPPORT_TICKET_RESOLVED, "SupportTicketResolvedEvent") {
@@ -1813,6 +1846,9 @@ public class SurveyStartedEvent : WellKnownEvent(WellKnownEvents.SURVEY_STARTED,
  *
  * `amount` is the price of the plan the trial converted to. The first charge
  * arrives as its own invoice_paid or payment_succeeded, so don't sum the two.
+ *
+ * A passive event: it can come while the user isn't there, so it begins no session and keeps none going. When the user
+ * is there, add `.extra("$passive", false)`.
  */
 public class TrialConvertedEvent : WellKnownEvent(WellKnownEvents.TRIAL_CONVERTED, "TrialConvertedEvent") {
     public fun trialId(trialId: String?): TrialConvertedEvent = apply { values[0] = trialId }

@@ -10,6 +10,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -359,6 +360,86 @@ class ClientTest {
         val (a, b) = transport.batches.map { it.single() }
         assertNotEquals(a.sessionId, b.sessionId)
         assertEquals(a.distinctId, b.distinctId)
+    }
+
+    @Test
+    fun `passive events carry the running session without keeping it going`() {
+        val client = client { batchMaxSize = 1 }
+
+        client.track("a", null, null)
+        scheduler.advanceTimeBy(25.minutes)
+        client.track("notification_received", mapOf("campaignId" to "c1"), null)
+        scheduler.advanceTimeBy(25.minutes)
+        client.track("notification_received", mapOf("campaignId" to "c2"), null)
+        scheduler.advanceTimeBy(20.minutes)
+        client.track("b", null, null)
+        scheduler.runCurrent()
+
+        val (first, push, latePush, second) = transport.batches.map { it.single() }
+        assertEquals(first.sessionId, push.sessionId)
+        assertEquals(latePush.eventId, latePush.sessionId)
+        assertEquals(3, setOf(first.sessionId, latePush.sessionId, second.sessionId).size)
+        assertFalse("\$passive" in push.autoProperties, "the kind says it already")
+    }
+
+    @Test
+    fun `an event the app marks as passive begins no session`() {
+        val client = client { batchMaxSize = 1 }
+
+        client.track("sync_done", mapOf("\$passive" to true), null)
+        scheduler.runCurrent()
+
+        val event = transport.batches.single().single()
+        assertEquals(event.eventId, event.sessionId)
+        assertEquals(PropertyValue.BoolValue(true), event.autoProperties["\$passive"])
+        assertEquals(emptyMap(), event.customProperties)
+        assertNull(storage.getString(keys.session))
+    }
+
+    @Test
+    fun `a passive event first after a restart carries the stored session and leaves it as it was`() {
+        val sessionId = "00000000-0000-7000-8000-0000000000aa"
+        val lastActivity = START - 600_000
+        val stored = """{"sessionId":"$sessionId","startTime":$lastActivity,"lastActivityTime":$lastActivity}"""
+        storage.putString(keys.session, stored)
+        val client = client { batchMaxSize = 1 }
+
+        client.track("notification_received", mapOf("campaignId" to "c1"), null)
+        scheduler.runCurrent()
+
+        assertEquals(sessionId, transport.batches.single().single().sessionId)
+        assertEquals(stored, storage.getString(keys.session))
+    }
+
+    @Test
+    fun `a well-known passive event that the app marks as not passive begins a session`() {
+        val client = client { batchMaxSize = 1 }
+
+        client.track("payment_failed", mapOf("\$passive" to false), null)
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        val (payment, a) = transport.batches.map { it.single() }
+        assertEquals(PropertyValue.BoolValue(false), payment.autoProperties["\$passive"])
+        assertNotEquals(payment.eventId, payment.sessionId)
+        assertEquals(payment.sessionId, a.sessionId)
+    }
+
+    @Test
+    fun `a passive mark that is neither true nor false leaves the event as its kind says`() {
+        val client = client { batchMaxSize = 1 }
+
+        client.track("sync_done", mapOf("\$passive" to "yes"), null)
+        client.track("a", null, null)
+        scheduler.runCurrent()
+
+        val (sync, a) = transport.batches.map { it.single() }
+        assertEquals(sync.sessionId, a.sessionId)
+        assertFalse("\$passive" in sync.autoProperties)
+        assertEquals(
+            listOf("Property \"\$passive\" on event \"sync_done\" was dropped: expected true or false, got String"),
+            logger.warnings,
+        )
     }
 
     @Test

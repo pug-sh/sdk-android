@@ -31,6 +31,7 @@ import sh.pug.android.internal.event.MAX_STRING_BYTES
 import sh.pug.android.internal.event.PropertyMapper
 import sh.pug.android.internal.event.TraitsMapper
 import sh.pug.android.internal.event.WellKnownEvents
+import sh.pug.android.internal.event.isPassive
 import sh.pug.android.internal.identity.Identity
 import sh.pug.android.internal.identity.MAX_ID_LENGTH
 import sh.pug.android.internal.identity.isIdTooLong
@@ -548,7 +549,8 @@ internal class Client(
             logger.debug("Event \"$kind\" was dropped: tracking consent is denied")
             return false
         }
-        val sessionId = identity.sessionId(callTime)
+        val passive = isPassive(kind, properties)
+        val sessionId = if (passive) identity.runningSessionId(callTime) else identity.sessionId(callTime)
         val event =
             factory.create(kind, properties, autoProperties(), identity.distinctId, sessionId, occurTime)
                 ?: return false

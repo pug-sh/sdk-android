@@ -7,6 +7,7 @@ private const val PACKAGE = "common.events.v1"
 private const val KIND = "[common.events.v1.kind]"
 private const val PLATFORMS = "[common.events.v1.platforms]"
 private const val PII = "[common.events.v1.pii]"
+private const val PASSIVE = "[common.events.v1.passive]"
 private const val FIELD_RULES = "[buf.validate.field]"
 private const val ANDROID = "PLATFORM_ANDROID"
 private const val UNSPECIFIED = "PLATFORM_UNSPECIFIED"
@@ -52,7 +53,7 @@ class Field(val key: String, val type: FieldType, val required: Boolean, val pii
     val parameter: String = if (type == FieldType.DURATION) "${key}Ms" else key
 }
 
-class Event(val kind: String, val comment: List<String>, val fields: List<Field>) {
+class Event(val kind: String, val comment: List<String>, val fields: List<Field>, val passive: Boolean) {
     val method: String =
         kind.split('_').mapIndexed { i, part -> if (i == 0) part else part.replaceFirstChar(Char::uppercaseChar) }
             .joinToString("")
@@ -91,7 +92,7 @@ private fun readEvent(message: JSONObject, comment: String?): Event? {
         fail("$name: nested types, enums and oneofs are not supported")
     }
     val fields = message.optJSONArray("field")?.objects()?.map { readField(name, it) }.orEmpty()
-    return Event(kind, comment?.let(::commentLines).orEmpty(), fields)
+    return Event(kind, comment?.let(::commentLines).orEmpty(), fields, options.optBoolean(PASSIVE))
 }
 
 private fun readField(message: String, field: JSONObject): Field {

@@ -19,6 +19,15 @@ internal const val MAX_KIND_LENGTH: Int = 255
 internal fun isValidKind(kind: String): Boolean = kind.isNotEmpty() &&
     kind.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' || it == '.' || it == '-' }
 
+/** The one property starting with `$` that an app may set. */
+internal const val PASSIVE: String = "\$passive"
+
+/** Whether the event can come while the user isn't there: as its mark in [properties] says, else as its [kind] does. */
+internal fun isPassive(kind: String, properties: Map<String, PropertyValue>): Boolean {
+    val mark = properties[PASSIVE] as? PropertyValue.BoolValue
+    return mark?.value ?: (WellKnownEvents.byKind[kind]?.passive == true)
+}
+
 internal class EventFactory(
     private val projectId: String,
     private val sdkName: String,
@@ -59,14 +68,15 @@ internal class EventFactory(
     /**
      * Builds the event for an already-accepted [kind] from [customProperties] the caller mapped, or
      * returns null when it would not fit in a request. `$projectId`, `$lib`, `$sdkVersion` and
-     * `$platform` always come from the SDK.
+     * `$platform` always come from the SDK. An event outside a session, whose [sessionId] is null,
+     * carries its own id there, since the server requires one.
      */
     fun create(
         kind: String,
         customProperties: Map<String, PropertyValue>,
         autoProperties: Map<String, Any?>,
         distinctId: String,
-        sessionId: String,
+        sessionId: String?,
         occurTimeMillis: Long,
     ): Event? {
         val auto = LinkedHashMap(properties.mapAuto(kind, autoProperties))
@@ -74,15 +84,17 @@ internal class EventFactory(
         auto["\$lib"] = PropertyValue.StringValue(sdkName)
         auto["\$sdkVersion"] = PropertyValue.StringValue(sdkVersion)
         auto["\$platform"] = PropertyValue.StringValue(PLATFORM)
+        customProperties[PASSIVE]?.let { auto[PASSIVE] = it }
+        val eventId = ids.nextId()
         val event =
             Event(
-                eventId = ids.nextId(),
+                eventId = eventId,
                 kind = kind,
                 distinctId = distinctId,
-                sessionId = sessionId,
+                sessionId = sessionId ?: eventId,
                 occurTimeMillis = occurTimeMillis,
                 autoProperties = auto,
-                customProperties = customProperties,
+                customProperties = customProperties - PASSIVE,
             )
         val size = Wire.eventSize(event)
         if (size > MAX_BATCH_BYTES) {

@@ -90,7 +90,7 @@ Pug.init(
 | `batchMaxSize` | `10` | Events go out in requests of up to this many (at most 1000): once that many are queued, or `batchMaxWaitMs` after the first of them. |
 | `batchMaxWaitMs` | `5000` | How long the first queued event waits for a full batch. |
 | `batchMaxQueueSize` | `1000` | Beyond this many undelivered events, the oldest is dropped. |
-| `sessionIdleTimeoutMs` | 30 min | A session ends after this long without events. |
+| `sessionIdleTimeoutMs` | 30 min | A session ends this long after its last event that isn't [passive](#passive-events). |
 | `sessionMaxDurationMs` | 24 h | A session ends this long after it began. |
 | `defaultTrackingConsent` | `GRANTED` | See [Tracking consent](#tracking-consent). |
 | `persistTrackingConsent` | `true` | See [Tracking consent](#tracking-consent). |
@@ -128,10 +128,11 @@ collectors. Property values map as follows:
 | `null` | left out |
 | anything else, such as `UUID` or `Uri` | its `toString()`, cut to 1024 UTF-8 bytes; a data class's lists every field |
 
-A key starting with `$` is reserved for auto-properties and dropped with a warning. Properties are
-read during the call, so the map can be changed or reused as soon as `track` returns. A self-hosted
-server and events worker must be at v0.0.65 or later to accept a duration: an older server drops the
-event (before v0.0.55, its whole batch), and an older events worker loses the whole batch.
+A key starting with `$` is reserved for auto-properties and dropped with a warning. The one exception
+is [`$passive`](#passive-events). Properties are read during the call, so the map can be changed or
+reused as soon as `track` returns. A self-hosted server and events worker must be at v0.0.65 or later
+to accept a duration: an older server drops the event (before v0.0.55, its whole batch), and an older
+events worker loses the whole batch.
 
 `TrackOptions { immediate = true }` sends the event on its own right away instead of with the next
 batch; if that send fails it joins the queue for a retry. `TrackOptions { timestamp = ... }` sets when
@@ -170,6 +171,32 @@ The kinds are constants in `Events` (`Events.ADD_TO_CART` is `"add_to_cart"`). T
 well-known kind with `Pug.track(kind, properties)` works too, and a whole number given for a decimal
 property is sent as a decimal (`"price" to 10` arrives as `10.0`), so both paths fill the same
 column. For a duration property, pass a `Duration` there: a number is sent as it is, with a warning.
+
+### Passive events
+
+Some events come while the user isn't there, such as a sync in the background. Mark one with
+`$passive`, and it counts neither as a visit nor for when the user was last seen:
+
+```kotlin
+Pug.track("sync_done", mapOf("\$passive" to true))
+```
+
+It begins no session and keeps none going. If one is running, the event belongs to it.
+
+Pug knows which well-known events are passive, such as `notification_received` and
+`payment_failed`, so those need no mark. `false` makes one of them count, for example when a
+payment fails while the user is at the checkout:
+
+```kotlin
+Pug.track.paymentFailed(amount = 49.0, currency = "USD", extras = mapOf("\$passive" to false))
+```
+
+- From Java, `extra("$passive", false)` on the event object does the same.
+- Anything but `true` or `false` is dropped with a warning, and the event counts as its kind says.
+- The `app_update` that the SDK tracks is passive, since the first launch after an update can be one
+  in the background. It stands outside the session that `app_open` begins.
+- If you host the server yourself, update it first. An older one counts a passive event as activity,
+  and shows one that comes outside a session as a session of its own.
 
 ## Automatic events
 
